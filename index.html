@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142b24">
+<meta name="description" content="Offline Pit card game scorekeeper">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Pit Scorekeeper</title>
+<style>
+:root{--bg:#101c18;--panel:#1a2c25;--panel2:#22382f;--line:#385346;--text:#f4f1e8;--muted:#b7c4ba;--gold:#e6bd67;--green:#9bc69e;--red:#f08d7f;--radius:18px}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at top,#203a2f 0,#101c18 58%);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 12px;max-width:760px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;border:1px solid #8d9e75;border-radius:13px;display:grid;place-items:center;background:#243b30;font-size:25px}
+h1{font-family:Georgia,serif;font-size:25px;letter-spacing:.3px;margin:0}.sub{color:var(--muted);font-size:12px;letter-spacing:1.8px;text-transform:uppercase;margin-top:3px}
+main{max-width:760px;margin:auto;padding:8px 16px 100px}
+.panel{background:linear-gradient(145deg,#1d332a,#172820);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin:12px 0;box-shadow:0 10px 30px #0002}
+h2{font:22px Georgia,serif;margin:0 0 14px}h3{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin:20px 0 10px}
+p,.hint{color:var(--muted);font-size:13px;line-height:1.5}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+input,select{width:100%;border:1px solid #4b6758;background:#0f2019;color:var(--text);border-radius:11px;padding:12px;font:inherit;min-height:46px}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:#b9d09a}
+button{border:0;border-radius:12px;padding:12px 15px;font:600 14px system-ui;cursor:pointer;background:var(--gold);color:#1d261e;min-height:44px}
+button.secondary{background:#30493c;color:var(--text);border:1px solid #526b5a}
+button.danger{background:#633b36;color:#fff0e9}button.small{min-height:34px;padding:7px 10px;font-size:12px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.row .fit{flex:0 0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{margin:10px 0}
+.players{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{background:#2c4739;border:1px solid #54715d;border-radius:999px;padding:7px 10px;font-size:13px;display:flex;gap:8px;align-items:center}
+.chip button{padding:0;min-height:20px;width:20px;border-radius:50%;background:transparent;color:#f4a69a}
+.nav{display:flex;gap:7px;position:sticky;top:0;z-index:5;padding:8px 0;background:#101c18ed;backdrop-filter:blur(12px)}
+.nav button{flex:1;padding:10px 6px;font-size:12px}.nav button.active{background:var(--gold);color:#1b241d}
+.view{display:none}.view.active{display:block}
+.scoretop{display:flex;justify-content:space-between;align-items:center;gap:12px}.target{color:var(--muted);font-size:12px}
+.leader{font:30px Georgia,serif;color:var(--gold)}
+.scorelist{display:grid;gap:8px}.scoreline{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#10231b;border:1px solid #314d3c;border-radius:13px;padding:12px}
+.scoreline .name{font-weight:650}.scoreline .total{font:24px Georgia,serif;font-variant-numeric:tabular-nums}.scoreline .meta{font-size:11px;color:var(--muted);margin-top:2px}
+.roundcard{background:#10231b;border:1px solid #314d3c;border-radius:13px;padding:12px;margin:9px 0}.roundhead{display:flex;justify-content:space-between;gap:8px;font-weight:650}.positive{color:var(--green)}.negative{color:var(--red)}
+.checkrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff12}.checkrow:last-child{border:0}.checkrow label{margin:0;flex:1;color:var(--text);font-size:14px}
+.hidden{display:none!important}.notice{padding:12px;border-radius:12px;background:#4a3b20;color:#f8e5b7;font-size:13px;margin:10px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+.footer{text-align:center;color:#82968a;font-size:11px;padding:20px}
+@media(min-width:600px){main{padding-left:22px;padding-right:22px}.panel{padding:21px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">♠</div><div><h1>Pit Scorekeeper</h1><div class="sub">The commodities exchange</div></div></div></header>
+<main>
+<div class="nav">
+<button class="active" data-tab="game">Game</button>
+<button data-tab="round">New round</button>
+<button data-tab="setup">Setup</button>
+<button data-tab="history">History</button>
+</div>
+
+<section id="game" class="view active">
+<div class="panel">
+<div class="scoretop"><div><div class="sub">Current game</div><h2 id="gameTitle">Ready to trade?</h2></div><div style="text-align:right"><div class="target">Target</div><div class="leader" id="targetDisplay">200</div></div></div>
+<div id="gameNotice" class="notice">Set up your players and cards to start a game.</div>
+<div class="scorelist" id="leaderboard"></div>
+</div>
+<div class="panel">
+<h2>Quick actions</h2>
+<div class="actions"><button id="newRoundBtn">Record a round</button><button class="secondary" id="setupBtn">Game setup</button></div>
+</div>
+</section>
+
+<section id="round" class="view">
+<div class="panel">
+<h2>Record a round</h2>
+<p>Enter the winner, the commodity cornered and who was left holding the special cards. Scores are calculated automatically.</p>
+<div class="field"><label for="winner">Round winner</label><select id="winner"></select></div>
+<div class="field"><label for="commodity">Commodity cornered</label><select id="commodity"></select></div>
+<div class="field"><label for="winType">How was the market cornered?</label><select id="winType"><option value="normal">Normal corner, full commodity set</option><option value="bull">Bull Corner, 8 commodity cards + Bull</option><option value="double">Double Bull Corner, 9 commodity cards + Bull</option></select></div>
+<div class="field" id="bullHolderWrap"><label for="bullHolder">Who holds the Bull?</label><select id="bullHolder"></select></div>
+<div class="field" id="bearHolderWrap"><label for="bearHolder">Who holds the Bear?</label><select id="bearHolder"></select></div>
+<div id="roundPreview" class="notice">Choose the round details to preview scoring.</div>
+<button id="saveRound" style="width:100%">Save round and update scores</button>
+</div>
+</section>
+
+<section id="setup" class="view">
+<div class="panel">
+<h2>Game setup</h2>
+<div class="field"><label for="gameName">Game name (optional)</label><input id="gameName" placeholder="Friday night Pit"></div>
+<div class="field"><label for="target">Winning target</label><input id="target" type="number" min="1" step="1" value="200"></div>
+<h3>Players</h3>
+<div class="row"><div><label for="playerName">Add player</label><input id="playerName" placeholder="Player name" maxlength="24"></div><div class="fit" style="padding-top:18px"><button id="addPlayer">Add</button></div></div>
+<div class="players" id="playerChips"></div>
+<h3>Commodities in play</h3>
+<p>Switch off any commodity that is not in your physical deck.</p>
+<div id="commodityChecks"></div>
+<div id="deckSummary" class="notice">Deck size will appear here once players and cards are selected.</div>
+<h3>Special cards</h3>
+<div class="checkrow"><label for="bullEnabled">Bull card in play</label><input type="checkbox" id="bullEnabled" checked></div>
+<div class="checkrow"><label for="bearEnabled">Bear card in play</label><input type="checkbox" id="bearEnabled" checked></div>
+<h3>Penalty settings</h3>
+<div class="grid">
+<div class="field"><label for="bullPenalty">Bull penalty (points)</label><input type="number" id="bullPenalty" min="0" step="1" value="20"></div>
+<div class="field"><label for="bearPenalty">Bear penalty (points)</label><input type="number" id="bearPenalty" min="0" step="1" value="20"></div>
+</div>
+<p class="hint">Enter a positive number. The app subtracts it from the holder's score when another player wins. For example, 30 means -30 points.</p>
+<div class="actions"><button id="startGame">Save settings and start game</button><button class="secondary" id="resetGame">Clear current game</button></div>
+</div>
+</section>
+
+<section id="history" class="view">
+<div class="panel"><h2>Round history</h2><div id="historyList"><p>No rounds recorded yet.</p></div><div class="actions"><button class="secondary" id="undoRound">Undo last round</button><button class="danger" id="exportCsv">Export CSV</button></div></div>
+</section>
+<div class="footer">Pit Scorekeeper · Saved on this device</div>
+</main>
+<script>
+const COMMODITIES = [
+  {name:"Wheat", points:100},{name:"Barley",points:85},{name:"Corn",points:75},
+  {name:"Rye",points:70},{name:"Oats",points:60},{name:"Hay",points:50},{name:"Flax",points:40}
+];
+const defaultState = () => ({
+  name:"", target:200, players:[], enabled:COMMODITIES.map(c=>c.name),
+  bullEnabled:true,bearEnabled:true,bullPenalty:20,bearPenalty:20,
+  rounds:[],started:false
+});
+let state = load();
+function load(){try{return Object.assign(defaultState(),JSON.parse(localStorage.getItem("pit-scorekeeper-v1")||"{}"))}catch(e){return defaultState()}}
+function persist(){localStorage.setItem("pit-scorekeeper-v1",JSON.stringify(state));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function totals(){const t=Object.fromEntries(state.players.map(p=>[p,0]));state.rounds.forEach(r=>r.deltas.forEach(d=>{t[d.player]=(t[d.player]||0)+d.points}));return t}
+function activeCommodities(){return COMMODITIES.filter(c=>state.enabled.includes(c.name))}
+function showTab(tab){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===tab));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="round")setupRoundForm()}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+document.getElementById("newRoundBtn").onclick=()=>showTab("round");
+document.getElementById("setupBtn").onclick=()=>showTab("setup");
+document.getElementById("addPlayer").onclick=()=>{
+ const input=document.getElementById("playerName"),name=input.value.trim();
+ if(!name)return;if(state.players.some(p=>p.toLowerCase()===name.toLowerCase())){alert("That player is already in the game.");return}
+ state.players.push(name);input.value="";persist();renderSetup();
+};
+document.getElementById("playerName").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("addPlayer").click()});
+function renderSetup(){
+ document.getElementById("gameName").value=state.name;
+ document.getElementById("target").value=state.target;
+ document.getElementById("bullEnabled").checked=state.bullEnabled;
+ document.getElementById("bearEnabled").checked=state.bearEnabled;
+ document.getElementById("bullPenalty").value=state.bullPenalty;
+ document.getElementById("bearPenalty").value=state.bearPenalty;
+ document.getElementById("playerChips").innerHTML=state.players.map((p,i)=>`<span class="chip">${esc(p)} <button aria-label="Remove ${esc(p)}" data-remove="${i}">×</button></span>`).join("")||'<span class="hint">Add at least two players to begin.</span>';
+ document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(state.rounds.length&&!confirm("Removing a player will clear the current game's round history. Continue?"))return;if(state.rounds.length)state.rounds=[];state.players.splice(+b.dataset.remove,1);persist();renderSetup()});
+ document.getElementById("commodityChecks").innerHTML=COMMODITIES.map(c=>`<div class="checkrow"><label for="c-${c.name}">${c.name} <span class="hint">· ${c.points} points</span></label><input type="checkbox" id="c-${c.name}" data-commodity="${c.name}" ${state.enabled.includes(c.name)?"checked":""}></div>`).join("");
+ document.querySelectorAll("[data-commodity]").forEach(el=>el.onchange=()=>{state.enabled=Array.from(document.querySelectorAll("[data-commodity]:checked")).map(x=>x.dataset.commodity);persist();renderSetup();});
+ const deckCards=state.enabled.length*9+(state.bullEnabled?1:0)+(state.bearEnabled?1:0);
+ const count=state.players.length,each=count?Math.floor(deckCards/count):0,extra=count?deckCards%count:0;
+ document.getElementById("deckSummary").textContent=count?`Deck: ${deckCards} cards (${state.enabled.length} commodities × 9${state.bullEnabled? " + Bull":""}${state.bearEnabled? " + Bear":""}). With ${count} players, ${extra?`${extra} player${extra===1?"":"s"} receive ${each+1} cards and the rest receive ${each}.`:`each player receives ${each} cards.`}`:"Add players to calculate the deal."};
+}
+function readSettings(){
+ state.name=document.getElementById("gameName").value.trim();
+ state.target=Math.max(1,Number(document.getElementById("target").value)||200);
+ state.bullEnabled=document.getElementById("bullEnabled").checked;
+ state.bearEnabled=document.getElementById("bearEnabled").checked;
+ state.bullPenalty=Math.max(0,Number(document.getElementById("bullPenalty").value)||0);
+ state.bearPenalty=Math.max(0,Number(document.getElementById("bearPenalty").value)||0);
+}
+document.getElementById("startGame").onclick=()=>{
+ readSettings();
+ if(state.players.length<2){alert("Add at least two players before starting.");return}
+ if(!state.enabled.length){alert("Select at least one commodity.");return}
+ if(state.rounds.length&&!confirm("Starting a new game will clear the current game's scores. Continue?"))return;
+ state.rounds=[];state.started=true;persist();showTab("game");
+};
+document.getElementById("resetGame").onclick=()=>{if(confirm("Clear the current game and all its rounds?")){state.rounds=[];state.started=false;persist();showTab("setup")}};
+function optionsFor(select,includeNone=false){
+ select.innerHTML=(includeNone?'<option value="">Nobody / not in play</option>':"")+state.players.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
+}
+function setupRoundForm(){
+ const winner=document.getElementById("winner"),commodity=document.getElementById("commodity"),bull=document.getElementById("bullHolder"),bear=document.getElementById("bearHolder");
+ optionsFor(winner);commodity.innerHTML=activeCommodities().map(c=>`<option value="${c.name}">${c.name} · ${c.points} pts</option>`).join("");
+ optionsFor(bull,true);optionsFor(bear,true);
+ document.getElementById("bullHolderWrap").classList.toggle("hidden",!state.bullEnabled);
+ document.getElementById("bearHolderWrap").classList.toggle("hidden",!state.bearEnabled);
+ document.getElementById("winType").querySelector('option[value="bull"]').disabled=!state.bullEnabled;
+ document.getElementById("winType").querySelector('option[value="double"]').disabled=!state.bullEnabled;
+ if(!state.bullEnabled)document.getElementById("winType").value="normal";
+ [winner,commodity,bull,bear,document.getElementById("winType")].forEach(el=>el.onchange=previewRound);
+ previewRound();
+}
+function previewRound(){
+ if(!state.players.length){document.getElementById("roundPreview").textContent="Add players in Setup before recording a round.";return}
+ const winner=document.getElementById("winner").value,commodity=document.getElementById("commodity").value,type=document.getElementById("winType").value;
+ const bull=state.bullEnabled?document.getElementById("bullHolder").value:"",bear=state.bearEnabled?document.getElementById("bearHolder").value:"";
+ const c=COMMODITIES.find(x=>x.name===commodity);if(!c)return;
+ if(type!=="normal"&&bull!==winner){document.getElementById("roundPreview").textContent="For a Bull Corner, the winner must be recorded as holding the Bull.";return}
+ if(type==="normal"&&state.bullEnabled&&bull===winner){document.getElementById("roundPreview").textContent="If the winner holds the Bull, record this as a Bull Corner or Double Bull Corner.";return}
+ if(bear===winner&&state.bearEnabled){document.getElementById("roundPreview").textContent="A player holding the Bear cannot win the round. Choose another Bear holder.";return}
+ const winPoints=c.points*(type==="double"?2:1),penalties=[];
+ state.players.filter(p=>p!==winner).forEach(p=>{let n=0;if(state.bullEnabled&&bull===p)n-=state.bullPenalty;if(state.bearEnabled&&bear===p)n-=state.bearPenalty;if(n)penalties.push(`${p}: ${n}`)});
+ document.getElementById("roundPreview").innerHTML=`<strong>${esc(winner)}</strong> scores <strong class="positive">+${winPoints}</strong> for ${esc(commodity)}${type==="double"?" (double Bull)":type==="bull"?" (Bull Corner)":""}.<br>${penalties.length?penalties.map(esc).join(" · "):"No special-card penalties this round."}`;
+}
+document.getElementById("saveRound").onclick=()=>{
+ if(state.players.length<2){alert("Set up at least two players first.");showTab("setup");return}
+ const winner=document.getElementById("winner").value,commodity=document.getElementById("commodity").value,type=document.getElementById("winType").value;
+ const bull=state.bullEnabled?document.getElementById("bullHolder").value:"",bear=state.bearEnabled?document.getElementById("bearHolder").value:"";
+ if(!commodity){alert("Select a commodity.");return}
+ if(type!=="normal"&&bull!==winner){alert("The winner must hold the Bull for a Bull Corner.");return}
+ if(type==="normal"&&state.bullEnabled&&bull===winner){alert("If the winner holds the Bull, record this as a Bull Corner or Double Bull Corner.");return}
+ if(bear===winner&&state.bearEnabled){alert("The winner cannot hold the Bear.");return}
+ const c=COMMODITIES.find(x=>x.name===commodity),deltas=[{player:winner,points:c.points*(type==="double"?2:1),reason:`Won ${commodity}${type==="double"?" (Double Bull)":type==="bull"?" (Bull Corner)":""}`}];
+ state.players.filter(p=>p!==winner).forEach(p=>{
+   let points=0,reason=[];
+   if(state.bullEnabled&&bull===p){points-=state.bullPenalty;reason.push("Bull penalty")}
+   if(state.bearEnabled&&bear===p){points-=state.bearPenalty;reason.push("Bear penalty")}
+   if(points)deltas.push({player:p,points,reason:reason.join(" + ")});
+ });
+ state.rounds.push({number:state.rounds.length+1,winner,commodity,type,bull,bear,deltas,date:new Date().toISOString()});
+ persist();showTab("game");
+};
+function render(){
+ const t=totals(),sorted=state.players.slice().sort((a,b)=>(t[b]||0)-(t[a]||0));
+ document.getElementById("gameTitle").textContent=state.name|| (state.started?"Live game":"Ready to trade?");
+ document.getElementById("targetDisplay").textContent=state.target;
+ const winner=sorted.find(p=>(t[p]||0)>=state.target);
+ document.getElementById("gameNotice").textContent=winner?`${winner} has reached ${state.target} points and won the game!`:state.started?"Game in progress. First player to reach the target wins.":"Set up your players and cards to start a game.";
+ document.getElementById("leaderboard").innerHTML=sorted.map((p,i)=>`<div class="scoreline"><div><div class="name">${i===0?"♛ ":""}${esc(p)}</div><div class="meta">${state.rounds.length} round${state.rounds.length===1?"":"s"} recorded</div></div><div class="total">${t[p]||0}</div></div>`).join("")||'<p class="hint">No players added yet.</p>';
+ document.getElementById("historyList").innerHTML=state.rounds.length?state.rounds.slice().reverse().map(r=>`<div class="roundcard"><div class="roundhead"><span>Round ${r.number}: ${esc(r.winner)} won ${esc(r.commodity)}</span><span>${r.type==="double"?"×2":r.type==="bull"?"Bull":"Normal"}</span></div>${r.deltas.map(d=>`<div class="row" style="margin-top:7px;font-size:13px"><span>${esc(d.player)} <span class="hint">${esc(d.reason)}</span></span><strong class="${d.points<0?"negative":"positive"}">${d.points>0?"+":""}${d.points}</strong></div>`).join("")}<div class="hint" style="margin-top:7px">Bull: ${esc(r.bull||"Nobody")} · Bear: ${esc(r.bear||"Nobody")}</div></div>`).join(""):'<p class="hint">No rounds recorded yet.</p>';
+ document.getElementById("undoRound").disabled=!state.rounds.length;
+ document.getElementById("newRoundBtn").disabled=state.players.length<2;
+}
+document.getElementById("undoRound").onclick=()=>{if(!state.rounds.length)return;if(confirm("Undo the most recent round?")){state.rounds.pop();persist()}};
+document.getElementById("exportCsv").onclick=()=>{
+ const rows=[["Round","Winner","Commodity","Win type","Bull holder","Bear holder","Player","Points","Reason"]];
+ state.rounds.forEach(r=>r.deltas.forEach(d=>rows.push([r.number,r.winner,r.commodity,r.type,r.bull,r.bear,d.player,d.points,d.reason])));
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.href=url;a.download="pit-scorekeeper-history.csv";a.click();URL.revokeObjectURL(url);
+};
+renderSetup();render();
+if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body></html>
