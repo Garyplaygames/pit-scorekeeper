@@ -149,7 +149,7 @@ function renderSetup(){
  document.querySelectorAll("[data-commodity]").forEach(el=>el.onchange=()=>{state.enabled=Array.from(document.querySelectorAll("[data-commodity]:checked")).map(x=>x.dataset.commodity);persist();renderSetup();});
  const deckCards=state.enabled.length*9+(state.bullEnabled?1:0)+(state.bearEnabled?1:0);
  const count=state.players.length,each=count?Math.floor(deckCards/count):0,extra=count?deckCards%count:0;
- document.getElementById("deckSummary").textContent=count?`Deck: ${deckCards} cards (${state.enabled.length} commodities × 9${state.bullEnabled? " + Bull":""}${state.bearEnabled? " + Bear":""}). With ${count} players, ${extra?`${extra} player${extra===1?"":"s"} receive ${each+1} cards and the rest receive ${each}.`:`each player receives ${each} cards.`}`:"Add players to calculate the deal."};
+ document.getElementById("deckSummary").textContent=count?`Deck: ${deckCards} cards (${state.enabled.length} commodities × 9${state.bullEnabled? " + Bull":""}${state.bearEnabled? " + Bear":""}). With ${count} players, ${extra?`${extra} player${extra===1?"":"s"} receive ${each+1} cards and the rest receive ${each}.`:`each player receives ${each} cards.`}`:"Add players to calculate the deal.";
 }
 function readSettings(){
  state.name=document.getElementById("gameName").value.trim();
