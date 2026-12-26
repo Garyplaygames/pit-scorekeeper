@@ -1,5 +1,5 @@
 
-const CACHE = 'pit-scorekeeper-v7';
+const CACHE = 'pit-scorekeeper-v8';
 
 const ASSETS = [
   './',
@@ -41,9 +41,8 @@ self.addEventListener('fetch', event => {
   // Do not intercept requests to external websites.
   if (url.origin !== self.location.origin) return;
 
-  // Always try the network first for page navigation.
-  // This prevents an old cached index.html being served
-  // when GitHub Pages is available.
+  // Network-first for page navigation.
+  // This avoids serving an older cached page when GitHub Pages is online.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -54,7 +53,6 @@ self.addEventListener('fetch', event => {
             caches.open(CACHE)
               .then(cache => cache.put('./index.html', copy))
               .catch(() => {});
-
           }
 
           return response;
@@ -83,25 +81,22 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Static local assets are served from cache first.
-  // Missing assets are fetched and added to the current cache.
+  // Cache-first for same-origin static assets.
   event.respondWith(
-    caches.match(request)
-      .then(cached => {
-        if (cached) return cached;
+    caches.match(request).then(cached => {
+      if (cached) return cached;
 
-        return fetch(request)
-          .then(response => {
-            if (response && response.ok) {
-              const copy = response.clone();
+      return fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
 
-              caches.open(CACHE)
-                .then(cache => cache.put(request, copy))
-                .catch(() => {});
-            }
+          caches.open(CACHE)
+            .then(cache => cache.put(request, copy))
+            .catch(() => {});
+        }
 
-            return response;
-          });
-      })
+        return response;
+      });
+    })
   );
 });
