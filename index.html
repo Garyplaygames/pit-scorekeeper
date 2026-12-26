@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#142b24">
 <meta name="description" content="Offline Pit card game scorekeeper">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>Pit Scorekeeper</title>
 <style>
 :root{--bg:#101c18;--panel:#1a2c25;--panel2:#22382f;--line:#385346;--text:#f4f1e8;--muted:#b7c4ba;--gold:#e6bd67;--green:#9bc69e;--red:#f08d7f;--radius:18px}
@@ -18,7 +18,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 18px 12px;max-width:820px;m
 .mark{width:44px;height:44px;border:1px solid #8d9e75;border-radius:13px;display:grid;place-items:center;background:#243b30;font-size:25px}
 h1{font:25px Georgia,serif;margin:0}
 .sub{color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin-top:3px}
-main{max-width:820px;margin:auto;padding:8px 16px 80px}
+main{max-width:900px;margin:auto;padding:8px 16px 80px}
 .nav{display:flex;gap:6px;position:sticky;top:0;z-index:5;padding:8px 0;background:#101c18ed;backdrop-filter:blur(12px);overflow-x:auto}
 .nav button{flex:1;white-space:nowrap;padding:10px 8px;font-size:12px}
 .nav button.active{background:var(--gold);color:#1b241d}
@@ -63,1121 +63,762 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .warning{background:#60352f;color:#ffe4dc;border:1px solid #a65e52}
 .success{background:#254b35;color:#e1f4e2;border:1px solid #548b61}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.actions button{flex:1;min-width:130px}
+.actions button{flex:1}
+.action-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:18px 0 8px}
 .footer{text-align:center;color:#82968a;font-size:11px;padding:20px}
 .commodity-edit{display:grid;grid-template-columns:1fr 90px;gap:8px;margin:8px 0}
 .archive{border:1px solid #385346;border-radius:12px;padding:12px;margin:9px 0;background:#10231b}
-.archive-detail{margin-top:12px}
 .muted{color:var(--muted)}
 .rulegrid{display:grid;gap:10px}
 .rule{padding:12px;background:#10231b;border:1px solid #314d3c;border-radius:12px}
 .rule strong{color:var(--gold)}
-.hidden{display:none!important}
 a{color:#e6bd67}
+.next-game{border-color:#8a7544;background:linear-gradient(145deg,#29392c,#1a2b22)}
+.next-game .actions{margin-top:10px}
+.archive-detail{margin-top:12px}
+.archive-detail[hidden]{display:none}
+.modal-backdrop{position:fixed;inset:0;z-index:1000;background:#06100de8;display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(9px)}
+.modal-backdrop.show{display:flex}
+.victory-modal{width:min(100%,510px);max-height:92dvh;overflow:auto;text-align:center;padding:28px 22px 22px;border-radius:25px;border:1px solid #b99852;background:radial-gradient(ellipse at top,#395743,#14251d 70%);box-shadow:0 25px 100px #000b;position:relative;animation:victoryIn .35s ease-out}
+@keyframes victoryIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.victory-crown{font-size:56px;line-height:1.2;filter:drop-shadow(0 4px 12px #e6bd6770)}
+.victory-kicker{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#e6bd67;margin:12px 0 5px}
+.victory-title{font:clamp(27px,7vw,39px) Georgia,serif;color:#fff8e7;margin:0}
+.victory-winner{font:clamp(27px,7vw,42px) Georgia,serif;color:#f3d78f;margin:20px 0 5px;overflow-wrap:anywhere}
+.victory-score{font:600 17px system-ui;color:#fff}
+.victory-target{font-size:12px;color:#c0d0c2;margin:6px 0 20px}
+.victory-rule{height:1px;background:#ffffff24;margin:18px 0}
+.victory-modal .primary-victory{width:100%;font-size:15px;padding:15px}
+.victory-close{position:absolute;right:12px;top:12px;border:1px solid #ffffff30;background:#ffffff12;color:#fff;border-radius:50%;width:38px;height:38px;padding:0;font-size:20px}
+.victory-confetti{font-size:19px;letter-spacing:9px;color:#e6bd67}
 @media(min-width:600px){main{padding-left:22px;padding-right:22px}.panel{padding:21px}.rulegrid{grid-template-columns:1fr 1fr}}
-@media(max-width:420px){.nav button{font-size:11px;padding:9px 7px}.scoreline .total{font-size:21px}.grid{grid-template-columns:1fr}}
+@media(max-width:430px){.actions button{min-width:100%}.nav button{flex:0 0 auto}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
-    <div class="mark">♠</div>
-    <div>
-      <h1>Pit Scorekeeper</h1>
-      <div class="sub">The commodities exchange</div>
-    </div>
-  </div>
+<div class="brand"><div class="mark">♠</div><div><h1>Pit Scorekeeper</h1><div class="sub">The commodities exchange</div></div></div>
 </header>
-
 <main>
 <div class="nav">
-  <button class="active" data-tab="game">Game</button>
-  <button data-tab="round">New round</button>
-  <button data-tab="setup">Setup</button>
-  <button data-tab="history">History</button>
-  <button data-tab="rules">Rules</button>
+<button class="active" data-tab="game">Game</button>
+<button data-tab="round">New round</button>
+<button data-tab="setup">Setup</button>
+<button data-tab="history">History</button>
+<button data-tab="rules">Rules</button>
 </div>
 
 <section id="game" class="view active">
-  <div class="panel">
-    <div class="scoretop">
-      <div>
-        <div class="sub">Current game</div>
-        <h2 id="gameTitle">Ready to trade?</h2>
-      </div>
-      <div style="text-align:right">
-        <div class="target">Target</div>
-        <div class="leader" id="targetDisplay">250</div>
-      </div>
-    </div>
-    <div id="gameNotice" class="notice">Set up your players and cards to start a game.</div>
-    <div class="scorelist" id="leaderboard"></div>
-    <div id="gameActions" class="actions" style="margin-top:12px"></div>
-  </div>
-  <div class="panel">
-    <h2>Quick actions</h2>
-    <div class="actions">
-      <button id="newRoundBtn">Record a round</button>
-      <button class="secondary" id="setupBtn">Game setup</button>
-    </div>
-  </div>
+<div class="panel">
+<div class="scoretop">
+<div><div class="sub">Current game</div><h2 id="gameTitle">Ready to trade?</h2></div>
+<div style="text-align:right"><div class="target">Target</div><div class="leader" id="targetDisplay">250</div></div>
+</div>
+<div id="gameNotice" class="notice">Set up your players and cards to start a game.</div>
+<div class="scorelist" id="leaderboard"></div>
+<div id="gameActions"></div>
+</div>
+<div id="nextGamePanel" class="panel next-game" hidden>
+<h2>Next game</h2>
+<p>This game is complete. Your results are saved in History. Choose how you want to play next.</p>
+<div class="actions">
+<button id="restartSame">Start a new game</button>
+<button class="secondary" id="changeSetup">Change players / setup</button>
+</div>
+</div>
+<div class="panel">
+<h2>Quick actions</h2>
+<div class="actions"><button id="newRoundBtn">Record a round</button><button class="secondary" id="setupBtn">Game setup</button></div>
+</div>
 </section>
 
 <section id="round" class="view">
-  <div class="panel">
-    <h2>Record a round</h2>
-    <p>Enter the winner, the commodity cornered and who was left holding the special cards. Scores are calculated automatically.</p>
-    <div class="field">
-      <label for="winner">Round winner</label>
-      <select id="winner"></select>
-    </div>
-    <div class="field">
-      <label for="commodity">Commodity cornered</label>
-      <select id="commodity"></select>
-    </div>
-    <div class="field">
-      <label for="winType">How was the market cornered?</label>
-      <select id="winType">
-        <option value="normal">Normal corner, full commodity set</option>
-        <option value="bull">Bull Corner, 8 commodity cards + Bull</option>
-        <option value="double">Double Bull Corner, 9 commodity cards + Bull</option>
-      </select>
-    </div>
-    <div class="field" id="bullHolderWrap">
-      <label for="bullHolder">Who holds the Bull?</label>
-      <select id="bullHolder"></select>
-    </div>
-    <div class="field" id="bearHolderWrap">
-      <label for="bearHolder">Who holds the Bear?</label>
-      <select id="bearHolder"></select>
-    </div>
-    <div id="roundPreview" class="notice">Choose the round details to preview scoring.</div>
-    <button id="saveRound" style="width:100%">Save round and update scores</button>
-  </div>
+<div class="panel">
+<h2>Record a round</h2>
+<p>Enter the winner, the commodity cornered and who was left holding the special cards. Scores are calculated automatically.</p>
+<div class="field"><label for="winner">Round winner</label><select id="winner"></select></div>
+<div class="field"><label for="commodity">Commodity cornered</label><select id="commodity"></select></div>
+<div class="field"><label for="winType">How was the market cornered?</label>
+<select id="winType">
+<option value="normal">Normal corner, full commodity set</option>
+<option value="bull">Bull Corner, 8 commodity cards + Bull</option>
+<option value="double">Double Bull Corner, 9 commodity cards + Bull</option>
+</select></div>
+<div class="field" id="bullHolderWrap"><label for="bullHolder">Who holds the Bull?</label><select id="bullHolder"></select></div>
+<div class="field" id="bearHolderWrap"><label for="bearHolder">Who holds the Bear?</label><select id="bearHolder"></select></div>
+<div id="roundPreview" class="notice">Choose the round details to preview scoring.</div>
+<button id="saveRound" style="width:100%">Save round and update scores</button>
+</div>
 </section>
 
 <section id="setup" class="view">
-  <div class="panel">
-    <h2>Game setup</h2>
-    <div class="field">
-      <label for="gameName">Game name (optional)</label>
-      <input id="gameName" placeholder="Friday night Pit" maxlength="60">
-    </div>
-    <div class="field">
-      <label for="target">Winning target</label>
-      <input id="target" type="number" min="1" step="1" value="250">
-    </div>
-
-    <h3>Players</h3>
-    <div class="row">
-      <div>
-        <label for="playerName">Add player</label>
-        <input id="playerName" placeholder="Player name" maxlength="24">
-      </div>
-      <div class="fit" style="padding-top:18px">
-        <button id="addPlayer">Add</button>
-      </div>
-    </div>
-    <div class="players" id="playerChips"></div>
-
-    <h3>Commodities in play</h3>
-    <p>Select exactly one commodity per player. With fewer than 7 players, choose which commodities to remove. You can freely change the selection while setting up.</p>
-    <div id="commodityChecks"></div>
-    <div id="commodityWarning" class="notice warning">Add players and select the matching number of commodities.</div>
-    <div id="deckSummary" class="notice">Deck summary will appear here.</div>
-
-    <h3>Commodity values and names</h3>
-    <p>These are your saved defaults. Change names or point values to match your physical set. Reset All Data restores the original seven.</p>
-    <div id="commodityEditor"></div>
-
-    <h3>Special cards</h3>
-    <div class="checkrow">
-      <label for="bullEnabled">Bull card in play</label>
-      <input type="checkbox" id="bullEnabled" checked>
-    </div>
-    <div class="checkrow">
-      <label for="bearEnabled">Bear card in play</label>
-      <input type="checkbox" id="bearEnabled" checked>
-    </div>
-
-    <h3>Penalty settings</h3>
-    <div class="grid">
-      <div class="field">
-        <label for="bullPenalty">Bull penalty (points)</label>
-        <input type="number" id="bullPenalty" min="0" step="1" value="20">
-      </div>
-      <div class="field">
-        <label for="bearPenalty">Bear penalty (points)</label>
-        <input type="number" id="bearPenalty" min="0" step="1" value="20">
-      </div>
-    </div>
-    <p class="hint">Rulebook defaults: 20 points each. Enter a positive number, the app subtracts it from the holder's score when another player wins. If one player holds both cards, both penalties apply.</p>
-
-    <div class="actions">
-      <button id="startGame">Start game</button>
-      <button class="secondary" id="newGame">Start a new game</button>
-    </div>
-    <div class="actions" style="margin-top:9px">
-      <button class="danger" id="hardReset">Reset All Data</button>
-    </div>
-    <p class="hint">Starting a new game archives the current game first. Reset All Data permanently clears all games and settings stored on this device.</p>
-  </div>
+<div class="panel">
+<h2>Game setup</h2>
+<div class="field"><label for="gameName">Game name (optional)</label><input id="gameName" placeholder="Friday night Pit" maxlength="60"></div>
+<div class="field"><label for="target">Winning target</label><input id="target" type="number" min="1" step="1" value="250"></div>
+<h3>Players</h3>
+<div class="row"><div><label for="playerName">Add player</label><input id="playerName" placeholder="Player name" maxlength="24"></div><div class="fit" style="padding-top:18px"><button id="addPlayer">Add</button></div></div>
+<div class="players" id="playerChips"></div>
+<h3>Commodities in play</h3>
+<p>Select exactly one commodity per player. With fewer than 7 players, choose which commodities to remove. You can freely change the selection while setting up.</p>
+<div id="commodityChecks"></div>
+<div id="commodityWarning" class="notice warning">Add players and select the matching number of commodities.</div>
+<div id="deckSummary" class="notice">Deck summary will appear here.</div>
+<h3>Commodity values and names</h3>
+<p>These are your saved defaults. Change names or point values to match your physical set. Reset All Data restores the original seven.</p>
+<div id="commodityEditor"></div>
+<h3>Special cards</h3>
+<div class="checkrow"><label for="bullEnabled">Bull card in play</label><input type="checkbox" id="bullEnabled" checked></div>
+<div class="checkrow"><label for="bearEnabled">Bear card in play</label><input type="checkbox" id="bearEnabled" checked></div>
+<h3>Penalty settings</h3>
+<div class="grid">
+<div class="field"><label for="bullPenalty">Bull penalty (points)</label><input type="number" id="bullPenalty" min="0" step="1" value="20"></div>
+<div class="field"><label for="bearPenalty">Bear penalty (points)</label><input type="number" id="bearPenalty" min="0" step="1" value="20"></div>
+</div>
+<p class="hint">Rulebook defaults: 20 points each. Enter a positive number, the app subtracts it from the holder's score when another player wins. If one player holds both cards, both penalties apply.</p>
+<div class="actions"><button id="startGame">Start game</button><button class="secondary" id="newGame">Start a new game</button></div>
+<div class="actions" style="margin-top:9px"><button class="danger" id="hardReset">Reset All Data</button></div>
+<p class="hint">Starting a new game archives the current game first. Reset All Data permanently clears all games and settings stored on this device.</p>
+</div>
 </section>
 
 <section id="history" class="view">
-  <div class="panel">
-    <h2>Current game rounds</h2>
-    <div id="historyList"><p>No rounds recorded yet.</p></div>
-    <div class="actions">
-      <button class="secondary" id="undoRound">Undo last round</button>
-      <button class="danger" id="exportCsv">Export CSV</button>
-    </div>
-    <div class="actions" style="margin-top:10px">
-      <button id="exportRankingImage">Download ranking image</button>
-      <button class="secondary" id="exportRankingPdf">Print / save PDF</button>
-    </div>
-  </div>
-  <div class="panel">
-    <h2>Archived games</h2>
-    <p>Completed and previous games are kept separately and are read-only.</p>
-    <div id="archiveList"></div>
-  </div>
+<div class="panel">
+<h2>Current game rounds</h2>
+<div id="historyList"><p>No rounds recorded yet.</p></div>
+<div class="actions"><button class="secondary" id="undoRound">Undo last round</button><button class="danger" id="exportCsv">Export CSV</button></div>
+<div class="actions" style="margin-top:10px"><button id="exportRankingImage">Download ranking image</button><button class="secondary" id="exportRankingPdf">Print / save PDF</button></div>
+</div>
+<div class="panel"><h2>Archived games</h2><p>Completed and previous games are kept separately and are read-only.</p><div id="archiveList"></div></div>
 </section>
 
 <section id="rules" class="view">
-  <div class="panel">
-    <h2>How to play Pit</h2>
-    <p>Pit is a fast trading game. Players exchange commodity cards with one another, trying to collect a complete set of one commodity and corner that market.</p>
-    <div class="rulegrid">
-      <div class="rule">
-        <strong>Object of the game</strong>
-        <p>Be the first player to reach the agreed target score. The app defaults to 250 points for a short game. A 500-point target is a common standard game.</p>
-      </div>
-      <div class="rule">
-        <strong>Setup</strong>
-        <p>Use one commodity per player. Each commodity set contains nine cards. Add the Bull and Bear if your group uses them. Deal the cards as evenly as possible.</p>
-      </div>
-      <div class="rule">
-        <strong>Trading</strong>
-        <p>Players offer cards of the same quantity to other players. Trades are simultaneous and players may call out the number of cards they wish to exchange. Keep trading until someone corners a commodity.</p>
-      </div>
-      <div class="rule">
-        <strong>Normal corner</strong>
-        <p>A player who collects all nine cards of one commodity wins that commodity's configured point value.</p>
-      </div>
-      <div class="rule">
-        <strong>Bull Corner</strong>
-        <p>A player holding eight cards of a commodity plus the Bull can declare a Bull Corner and score the normal commodity value. The Bull holder takes the configured Bull penalty if another player wins.</p>
-      </div>
-      <div class="rule">
-        <strong>Double Bull Corner</strong>
-        <p>A player holding nine cards of a commodity plus the Bull can declare a Double Bull Corner and score twice the commodity value.</p>
-      </div>
-      <div class="rule">
-        <strong>The Bear</strong>
-        <p>The Bear holder cannot win a round, even if they hold a complete commodity set. If another player wins, the Bear holder takes the configured Bear penalty.</p>
-      </div>
-      <div class="rule">
-        <strong>Penalties and scoring</strong>
-        <p>The Bull and Bear penalties are independent. A player holding both loses both penalties when another player wins. Scores can go below zero. The app records the winner's bonus and all special-card penalties.</p>
-      </div>
-    </div>
-    <h3>Important app notes</h3>
-    <p>The app records scores and round outcomes, it does not deal or validate the physical cards in players' hands. Commodity names and point values are configurable. The original published rules use a different commodity set from this app's factory defaults.</p>
-    <p><a href="https://winning-moves.com/images/Deluxe_Pit_Rules.pdf" target="_blank" rel="noopener">Read the original Pit rulebook (PDF)</a></p>
-  </div>
+<div class="panel">
+<h2>How to play Pit</h2>
+<p>Pit is a fast trading game. Players exchange commodity cards with one another, trying to collect a complete set of one commodity and corner that market.</p>
+<div class="rulegrid">
+<div class="rule"><strong>Object of the game</strong><p>Be the first player to reach the agreed target score. The app defaults to 250 points for a short game. A 500-point target is a common standard game.</p></div>
+<div class="rule"><strong>Setup</strong><p>Use one commodity per player. Each commodity set contains nine cards. Add the Bull and Bear if your group uses them. Deal the cards as evenly as possible.</p></div>
+<div class="rule"><strong>Trading</strong><p>Players offer cards of the same quantity to other players. Trades are simultaneous and players may call out the number of cards they wish to exchange. Keep trading until someone corners a commodity.</p></div>
+<div class="rule"><strong>Normal corner</strong><p>A player who collects all nine cards of one commodity wins that commodity's configured point value.</p></div>
+<div class="rule"><strong>Bull Corner</strong><p>A player holding eight cards of a commodity plus the Bull can declare a Bull Corner and score the normal commodity value. The Bull holder takes the configured Bull penalty if another player wins.</p></div>
+<div class="rule"><strong>Double Bull Corner</strong><p>A player holding nine cards of a commodity plus the Bull can declare a Double Bull Corner and score twice the commodity value.</p></div>
+<div class="rule"><strong>The Bear</strong><p>The Bear holder cannot win a round, even if they hold a complete commodity set. If another player wins, the Bear holder takes the configured Bear penalty.</p></div>
+<div class="rule"><strong>Penalties and scoring</strong><p>The Bull and Bear penalties are independent. A player holding both loses both penalties when another player wins. Scores can go below zero. The app records the winner's bonus and all special-card penalties.</p></div>
+</div>
+<h3>Important app notes</h3>
+<p>The app records scores and round outcomes, it does not deal or validate the physical cards in players' hands. Commodity names and point values are configurable. The original published rules use a different commodity set from this app's factory defaults.</p>
+<p><a href="https://winning-moves.com/images/Deluxe_Pit_Rules.pdf" target="_blank" rel="noopener">Read the original Pit rulebook (PDF)</a></p>
+</div>
 </section>
 
-<div class="footer">Pit Scorekeeper · Saved on this device · Version 2.0.1</div>
+<div class="footer">Pit Scorekeeper · Saved on this device · Version 2.1.0</div>
 </main>
+
+<div class="modal-backdrop" id="victoryBackdrop" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+<div class="victory-modal">
+<button class="victory-close" id="closeVictory" aria-label="Close victory announcement">×</button>
+<div class="victory-confetti" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+<div class="victory-crown" aria-hidden="true">🏆</div>
+<div class="victory-kicker">The market has been cornered</div>
+<h2 class="victory-title" id="victoryTitle">GAME OVER</h2>
+<div class="victory-winner" id="victoryWinner">Winner</div>
+<div class="victory-score" id="victoryScore">250 points</div>
+<div class="victory-target" id="victoryTarget">Winning target reached</div>
+<div class="victory-rule"></div>
+<p>The game is complete. Your final scores have been saved.</p>
+<button class="primary-victory" id="viewFinalResults">View final results</button>
+</div>
+</div>
 
 <script>
 'use strict';
 
-const STORAGE_KEY = 'pit-scorekeeper-v2';
-const FACTORY_COMMODITIES = [
-  {name:'Wheat',points:100},
-  {name:'Barley',points:85},
-  {name:'Corn',points:75},
-  {name:'Rye',points:70},
-  {name:'Oats',points:60},
-  {name:'Hay',points:50},
-  {name:'Flax',points:40}
+const APP_VERSION='2.1.0';
+const STORAGE_KEY='pit-scorekeeper-v3';
+const FACTORY_COMMODITIES=[
+{name:'Wheat',points:100},{name:'Barley',points:85},{name:'Corn',points:75},
+{name:'Rye',points:70},{name:'Oats',points:60},{name:'Hay',points:50},{name:'Flax',points:40}
 ];
 
-const freshSettings = () => ({
-  name:'',
-  target:250,
-  players:[],
-  commodities:FACTORY_COMMODITIES.map(x=>({...x})),
-  enabled:FACTORY_COMMODITIES.map(x=>x.name),
-  bullEnabled:true,
-  bearEnabled:true,
-  bullPenalty:20,
-  bearPenalty:20
+const freshSettings=()=>({
+name:'',target:250,players:[],commodities:FACTORY_COMMODITIES.map(x=>({...x})),
+enabled:FACTORY_COMMODITIES.map(x=>x.name),bullEnabled:true,bearEnabled:true,
+bullPenalty:20,bearPenalty:20
 });
+const freshGame=()=>({...freshSettings(),rounds:[],started:false,completed:false,createdAt:null,startedAt:null,completedAt:null});
 
-const freshGame = () => ({
-  ...freshSettings(),
-  rounds:[],
-  started:false,
-  completed:false,
-  createdAt:null,
-  startedAt:null,
-  completedAt:null
-});
-
-function migrate() {
-  let old = {};
-  try {
-    old = JSON.parse(localStorage.getItem('pit-scorekeeper-v1') || '{}') || {};
-  } catch(e) {}
-
-  const g = freshGame();
-  Object.assign(g,old);
-  g.target = Number(old.target) || 250;
-  if (g.target === 200 && !old.started) g.target = 250;
-  g.commodities = FACTORY_COMMODITIES.map(x=>({...x}));
-  g.enabled = Array.isArray(old.enabled)
-    ? old.enabled.filter(n=>g.commodities.some(c=>c.name===n))
-    : g.enabled;
-  g.rounds = Array.isArray(old.rounds) ? old.rounds : [];
-
-  if (old.started) {
-    g.started = true;
-    g.startedAt = g.rounds[0]?.date || new Date().toISOString();
-    g.createdAt = g.startedAt;
-    const scores = scoreTotals(g);
-    g.completed = Object.values(scores).some(s=>s>=g.target);
-    if (g.completed) g.completedAt = g.rounds.at(-1)?.date || new Date().toISOString();
-  }
-  return {current:g,archives:[]};
+/* Version 3 starts clean. Older v1/v2 data is intentionally not imported. */
+function load(){
+try{
+const raw=localStorage.getItem(STORAGE_KEY);
+if(raw){
+const x=JSON.parse(raw);
+return {current:{...freshGame(),...(x.current||{})},archives:Array.isArray(x.archives)?x.archives:[]};
+}
+}catch(e){console.warn('Saved game data could not be read.',e);}
+return {current:freshGame(),archives:[]};
 }
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const x = JSON.parse(raw);
-      return {
-        current:{...freshGame(),...(x.current||{})},
-        archives:Array.isArray(x.archives)?x.archives:[]
-      };
-    }
-  } catch(e) {}
-  return migrate();
+let db=load(),game=db.current;
+
+function persist(){
+db.current=game;
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db));}
+catch(e){alert('The game could not be saved on this device. Your browser storage may be full or unavailable.');}
+render();
 }
-
-let db = load();
-let game = db.current;
-
-function persist() {
-  db.current = game;
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(db));
-  render();
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
-function esc(s) {
-  return String(s??'').replace(/[&<>"']/g,c=>({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
+function scoreTotals(g=game){
+const t=Object.fromEntries((g.players||[]).map(p=>[p,0]));
+(g.rounds||[]).forEach(r=>(r.deltas||[]).forEach(d=>t[d.player]=(t[d.player]||0)+Number(d.points||0)));
+return t;
 }
-
-function scoreTotals(g=game) {
-  const totals = Object.fromEntries((g.players||[]).map(p=>[p,0]));
-  (g.rounds||[]).forEach(r=>(r.deltas||[]).forEach(d=>{
-    totals[d.player] = (totals[d.player]||0) + Number(d.points||0);
-  }));
-  return totals;
+function sortedPlayers(g=game){
+const t=scoreTotals(g);
+return [...(g.players||[])].sort((a,b)=>(t[b]||0)-(t[a]||0));
 }
-
-function sortedPlayers(g=game) {
-  const totals = scoreTotals(g);
-  return [...g.players].sort((a,b)=>(totals[b]||0)-(totals[a]||0));
+function activeCommodities(){return game.commodities.filter(c=>game.enabled.includes(c.name));}
+function showTab(tab){
+document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===tab));
+document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+if(tab==='round')setupRoundForm();
 }
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+document.getElementById('newRoundBtn').onclick=()=>showTab('round');
+document.getElementById('setupBtn').onclick=()=>showTab('setup');
 
-function activeCommodities() {
-  return game.commodities.filter(c=>game.enabled.includes(c.name));
-}
+function startedLock(){return game.started;}
 
-function showTab(tab) {
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===tab));
-  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-  if (tab==='round') setupRoundForm();
-  if (tab==='setup') renderSetup();
-}
-
-document.querySelectorAll('.nav button').forEach(b=>{
-  b.addEventListener('click',()=>showTab(b.dataset.tab));
-});
-
-document.getElementById('newRoundBtn').onclick = () => showTab('round');
-document.getElementById('setupBtn').onclick = () => showTab('setup');
-
-function startedLock() {
-  return game.started;
-}
-
-document.getElementById('addPlayer').onclick = () => {
-  if (startedLock()) {
-    alert('Player changes are locked once a game has started. Start a new game to change the players.');
-    return;
-  }
-  const el = document.getElementById('playerName');
-  const n = el.value.trim();
-  if (!n) return;
-  if (game.players.length>=7) {
-    alert('Pit supports a maximum of 7 players.');
-    return;
-  }
-  if (game.players.some(p=>p.toLowerCase()===n.toLowerCase())) {
-    alert('That player is already in the game.');
-    return;
-  }
-  game.players.push(n);
-  el.value='';
-  persist();
-  renderSetup();
+document.getElementById('addPlayer').onclick=()=>{
+if(startedLock()){alert('Player changes are locked once a game has started. Start a new game to change the players.');return;}
+const el=document.getElementById('playerName'),n=el.value.trim();
+if(!n)return;
+if(game.players.length>=7){alert('Pit supports a maximum of 7 players.');return;}
+if(game.players.some(p=>p.toLowerCase()===n.toLowerCase())){alert('That player is already in the game.');return;}
+game.players.push(n);el.value='';persist();renderSetup();
 };
-
 document.getElementById('playerName').addEventListener('keydown',e=>{
-  if (e.key==='Enter') document.getElementById('addPlayer').click();
+if(e.key==='Enter')document.getElementById('addPlayer').click();
 });
 
-function renderSetup() {
-  const locked = startedLock();
-  ['gameName','target','bullEnabled','bearEnabled','bullPenalty','bearPenalty'].forEach(id=>{
-    document.getElementById(id).disabled=locked;
-  });
+function renderSetup(){
+const locked=startedLock();
+['gameName','target','bullEnabled','bearEnabled','bullPenalty','bearPenalty'].forEach(id=>document.getElementById(id).disabled=locked);
+document.getElementById('gameName').value=game.name;
+document.getElementById('target').value=game.target;
+document.getElementById('bullEnabled').checked=game.bullEnabled;
+document.getElementById('bearEnabled').checked=game.bearEnabled;
+document.getElementById('bullPenalty').value=game.bullPenalty;
+document.getElementById('bearPenalty').value=game.bearPenalty;
+document.getElementById('addPlayer').disabled=locked;
 
-  document.getElementById('gameName').value=game.name;
-  document.getElementById('target').value=game.target;
-  document.getElementById('bullEnabled').checked=game.bullEnabled;
-  document.getElementById('bearEnabled').checked=game.bearEnabled;
-  document.getElementById('bullPenalty').value=game.bullPenalty;
-  document.getElementById('bearPenalty').value=game.bearPenalty;
-  document.getElementById('addPlayer').disabled=locked;
+document.getElementById('playerChips').innerHTML=game.players.map((p,i)=>
+`<span class="chip">${esc(p)} ${locked?'':`<button aria-label="Remove ${esc(p)}" data-remove="${i}">×</button>`}</span>`
+).join('')||'<span class="hint">Add at least two players to begin.</span>';
 
-  document.getElementById('playerChips').innerHTML =
-    game.players.map((p,i)=>`<span class="chip">${esc(p)} ${locked?'':`<button aria-label="Remove ${esc(p)}" data-remove="${i}">×</button>`}</span>`).join('')
-    || '<span class="hint">Add at least two players to begin.</span>';
+document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{
+if(startedLock())return;
+game.players.splice(+b.dataset.remove,1);persist();renderSetup();
+});
 
-  document.querySelectorAll('[data-remove]').forEach(b=>{
-    b.onclick=()=>{
-      if (startedLock()) return;
-      game.players.splice(+b.dataset.remove,1);
-      persist();
-      renderSetup();
-    };
-  });
+document.getElementById('commodityChecks').innerHTML=game.commodities.map((c,i)=>
+`<div class="checkrow"><label for="commodity-${i}">${esc(c.name)} <span class="hint">· ${c.points} points</span></label><input type="checkbox" id="commodity-${i}" data-commodity="${esc(c.name)}" ${game.enabled.includes(c.name)?'checked':''} ${locked?'disabled':''}></div>`
+).join('');
 
-  document.getElementById('commodityChecks').innerHTML =
-    game.commodities.map((c,i)=>`
-      <div class="checkrow">
-        <label for="commodity-${i}">${esc(c.name)} <span class="hint">· ${c.points} points</span></label>
-        <input type="checkbox" id="commodity-${i}" data-commodity="${esc(c.name)}" ${game.enabled.includes(c.name)?'checked':''} ${locked?'disabled':''}>
-      </div>`).join('');
+document.querySelectorAll('[data-commodity]').forEach(el=>el.onchange=()=>{
+game.enabled=Array.from(document.querySelectorAll('[data-commodity]:checked')).map(x=>x.dataset.commodity);
+persist();renderSetup();
+});
 
-  document.querySelectorAll('[data-commodity]').forEach(el=>{
-    el.onchange=()=>{
-      game.enabled=Array.from(document.querySelectorAll('[data-commodity]:checked')).map(x=>x.dataset.commodity);
-      persist();
-      renderSetup();
-    };
-  });
+document.getElementById('commodityEditor').innerHTML=game.commodities.map((c,i)=>
+`<div class="commodity-edit"><input aria-label="Commodity ${i+1} name" data-comm-name="${i}" value="${esc(c.name)}" ${locked?'disabled':''}><input aria-label="${esc(c.name)} points" type="number" min="0" step="1" data-comm-points="${i}" value="${c.points}" ${locked?'disabled':''}></div>`
+).join('');
 
-  document.getElementById('commodityEditor').innerHTML =
-    game.commodities.map((c,i)=>`
-      <div class="commodity-edit">
-        <input aria-label="Commodity ${i+1} name" data-comm-name="${i}" value="${esc(c.name)}" ${locked?'disabled':''}>
-        <input aria-label="${esc(c.name)} points" type="number" min="0" step="1" data-comm-points="${i}" value="${c.points}" ${locked?'disabled':''}>
-      </div>`).join('');
+document.querySelectorAll('[data-comm-name]').forEach(el=>el.onchange=()=>{
+const i=+el.dataset.commName,n=el.value.trim();
+if(!n||game.commodities.some((c,j)=>j!==i&&c.name.toLowerCase()===n.toLowerCase())){
+alert('Commodity names must be non-empty and unique.');renderSetup();return;
+}
+const old=game.commodities[i].name;
+game.commodities[i].name=n;
+game.enabled=game.enabled.map(x=>x===old?n:x);
+persist();renderSetup();
+});
+document.querySelectorAll('[data-comm-points]').forEach(el=>el.onchange=()=>{
+const v=Number(el.value);
+if(!Number.isInteger(v)||v<0){alert('Enter a whole number of zero or more.');renderSetup();return;}
+game.commodities[+el.dataset.commPoints].points=v;persist();renderSetup();
+});
 
-  document.querySelectorAll('[data-comm-name]').forEach(el=>{
-    el.onchange=()=>{
-      const i=+el.dataset.commName;
-      const n=el.value.trim();
-      if (!n || game.commodities.some((c,j)=>j!==i&&c.name.toLowerCase()===n.toLowerCase())) {
-        alert('Commodity names must be non-empty and unique.');
-        renderSetup();
-        return;
-      }
-      const old=game.commodities[i].name;
-      game.commodities[i].name=n;
-      game.enabled=game.enabled.map(x=>x===old?n:x);
-      persist();
-      renderSetup();
-    };
-  });
+const n=game.players.length,k=game.enabled.length,w=document.getElementById('commodityWarning');
+w.className='notice '+(n>=2&&n===k?'success':'warning');
+w.textContent=n<2?'Add at least two players.':
+k>n?`${n} players require exactly ${n} commodities. Remove ${k-n} ${k-n===1?'commodity':'commodities'} by unticking your chosen items.`:
+k<n?`${n} players require exactly ${n} commodities. Add ${n-k} more ${n-k===1?'commodity':'commodities'} by ticking your chosen items.`:
+`Correct: ${n} players and ${k} commodities selected.`;
 
-  document.querySelectorAll('[data-comm-points]').forEach(el=>{
-    el.onchange=()=>{
-      const v=Number(el.value);
-      if (!Number.isInteger(v)||v<0) {
-        alert('Enter a whole number of zero or more.');
-        renderSetup();
-        return;
-      }
-      game.commodities[+el.dataset.commPoints].points=v;
-      persist();
-      renderSetup();
-    };
-  });
+const deck=k*9+(game.bullEnabled?1:0)+(game.bearEnabled?1:0);
+const each=n?Math.floor(deck/n):0,extra=n?deck%n:0;
+document.getElementById('deckSummary').textContent=n?
+`Deck: ${deck} cards (${k} commodities × 9${game.bullEnabled?' + Bull':''}${game.bearEnabled?' + Bear':''}). ${extra?`${extra} player(s) receive ${each+1} cards and the rest receive ${each}.`:`Each player receives ${each} cards.`}`:
+'Deck size appears once players are added.';
 
-  const n=game.players.length;
-  const k=game.enabled.length;
-  const warning=document.getElementById('commodityWarning');
-
-  warning.className='notice '+(n>=2&&n===k?'success':'warning');
-
-  if (n<2) {
-    warning.textContent='Add at least two players before starting a game.';
-  } else if (k>n) {
-    warning.textContent=`${n} players require exactly ${n} commodities. Remove ${k-n} ${k-n===1?'commodity':'commodities'} by unticking your chosen items.`;
-  } else if (k<n) {
-    warning.textContent=`${n} players require exactly ${n} commodities. Add ${n-k} more ${n-k===1?'commodity':'commodities'} by ticking your chosen items.`;
-  } else {
-    warning.textContent=`Correct: ${n} players and ${k} commodities selected.`;
-  }
-
-  const deck=k*9+(game.bullEnabled?1:0)+(game.bearEnabled?1:0);
-  const each=n?Math.floor(deck/n):0;
-  const extra=n?deck%n:0;
-
-  document.getElementById('deckSummary').textContent=n
-    ? `Deck: ${deck} cards (${k} commodities × 9${game.bullEnabled?' + Bull':''}${game.bearEnabled?' + Bear':''}). ${extra?`${extra} player(s) receive ${each+1} cards and the rest receive ${each}.`:`Each player receives ${each} cards.`}`
-    : 'Deck size appears once players are added.';
-
-  document.getElementById('startGame').disabled=locked||n<2||n>7||k!==n;
-  document.getElementById('newGame').textContent=game.started?'Archive current game and start new':'Start a new game';
+document.getElementById('startGame').disabled=locked||n<2||n>7||k!==n;
+document.getElementById('newGame').textContent=game.started?'Archive current game and change setup':'Start a new game';
 }
 
-function readSettings() {
-  game.name=document.getElementById('gameName').value.trim();
-  const target=Number(document.getElementById('target').value);
-  if (!Number.isInteger(target)||target<1) throw Error('Winning target must be a positive whole number.');
-  game.target=target;
-  game.bullEnabled=document.getElementById('bullEnabled').checked;
-  game.bearEnabled=document.getElementById('bearEnabled').checked;
-  game.bullPenalty=Math.max(0,Math.floor(Number(document.getElementById('bullPenalty').value)||0));
-  game.bearPenalty=Math.max(0,Math.floor(Number(document.getElementById('bearPenalty').value)||0));
+function readSettings(){
+game.name=document.getElementById('gameName').value.trim();
+const target=Number(document.getElementById('target').value);
+if(!Number.isInteger(target)||target<1)throw Error('Winning target must be a positive whole number.');
+game.target=target;
+game.bullEnabled=document.getElementById('bullEnabled').checked;
+game.bearEnabled=document.getElementById('bearEnabled').checked;
+game.bullPenalty=Math.max(0,Math.floor(Number(document.getElementById('bullPenalty').value)||0));
+game.bearPenalty=Math.max(0,Math.floor(Number(document.getElementById('bearPenalty').value)||0));
 }
-
-function validSetup() {
-  if (game.players.length<2||game.players.length>7) {
-    alert('Add between 2 and 7 players.');
-    return false;
-  }
-  if (game.enabled.length!==game.players.length) {
-    alert(`You have ${game.players.length} players and ${game.enabled.length} commodities. Select exactly one commodity per player.`);
-    showTab('setup');
-    return false;
-  }
-  if (new Set(game.enabled).size!==game.enabled.length || game.enabled.some(n=>!game.commodities.some(c=>c.name===n))) {
-    alert('The commodity selection is invalid.');
-    return false;
-  }
-  return true;
+function validSetup(){
+if(game.players.length<2||game.players.length>7){alert('Add between 2 and 7 players.');return false;}
+if(game.enabled.length!==game.players.length){
+alert(`You have ${game.players.length} players and ${game.enabled.length} commodities. Select exactly one commodity per player.`);
+showTab('setup');return false;
 }
-
-function archiveCurrentGame() {
-  if (!game.started) return;
-  const archived=JSON.parse(JSON.stringify(game));
-  archived.completedAt=archived.completedAt||null;
-  archived.archivedAt=new Date().toISOString();
-  db.archives.unshift(archived);
+if(new Set(game.enabled).size!==game.enabled.length||game.enabled.some(n=>!game.commodities.some(c=>c.name===n))){
+alert('The commodity selection is invalid.');return false;
 }
-
-function freshGameFromPrevious(prior) {
-  return {
-    ...freshGame(),
-    name:prior.name,
-    target:prior.target,
-    players:[...prior.players],
-    commodities:prior.commodities.map(c=>({...c})),
-    enabled:[...prior.enabled],
-    bullEnabled:prior.bullEnabled,
-    bearEnabled:prior.bearEnabled,
-    bullPenalty:prior.bullPenalty,
-    bearPenalty:prior.bearPenalty
-  };
-}
-
-/* Shared new-game flow prevents duplicate archive entries. */
-function prepareNewGame(editSetup=false,startImmediately=false) {
-  if (game.started) {
-    const message=game.completed
-      ? 'Archive this completed game and preserve its results before starting another?'
-      : 'Archive this game, including all rounds and scores, before starting another?';
-    if (!confirm(message)) return;
-  }
-
-  const prior=JSON.parse(JSON.stringify(game));
-  archiveCurrentGame();
-  game=freshGameFromPrevious(prior);
-
-  if (startImmediately) {
-    if (game.players.length<2 || game.players.length>7 || game.enabled.length!==game.players.length) {
-      persist();
-      renderSetup();
-      showTab('setup');
-      alert('The saved setup is not ready to start. Please check the players and commodity selection.');
-      return;
-    }
-    game.started=true;
-    game.completed=false;
-    game.createdAt=new Date().toISOString();
-    game.startedAt=game.createdAt;
-    persist();
-    showTab('game');
-    return;
-  }
-
-  persist();
-  renderSetup();
-  showTab('setup');
+return true;
 }
 
 document.getElementById('startGame').onclick=()=>{
-  if (startedLock()) {
-    alert('This game has already started. Use Start a new game to begin another game.');
-    return;
-  }
-  try {
-    readSettings();
-  } catch(e) {
-    alert(e.message);
-    return;
-  }
-  if (!validSetup()) return;
-  game.started=true;
-  game.completed=false;
-  game.createdAt=game.createdAt||new Date().toISOString();
-  game.startedAt=new Date().toISOString();
-  persist();
-  showTab('game');
+if(startedLock()){alert('This game has already started. Use the new-game options to begin another game.');return;}
+try{readSettings();}catch(e){alert(e.message);return;}
+if(!validSetup())return;
+game.started=true;game.completed=false;
+game.createdAt=game.createdAt||new Date().toISOString();
+game.startedAt=new Date().toISOString();
+persist();showTab('game');
 };
 
-document.getElementById('newGame').onclick=()=>prepareNewGame(true,false);
+function archiveCurrentGame(){
+if(!game.started&&!game.players.length&&!game.rounds.length)return;
+db.archives.unshift({...JSON.parse(JSON.stringify(game)),completedAt:game.completedAt||null,archivedAt:new Date().toISOString()});
+}
+function settingsCopy(g){
+return {
+name:g.name,target:g.target,players:[...g.players],
+commodities:g.commodities.map(c=>({...c})),enabled:[...g.enabled],
+bullEnabled:g.bullEnabled,bearEnabled:g.bearEnabled,
+bullPenalty:g.bullPenalty,bearPenalty:g.bearPenalty
+};
+}
+function freshFromCurrent(){
+const settings=settingsCopy(game);
+return {...freshGame(),...settings};
+}
+
+/* Explicit same-player/same-settings restart, archives and starts immediately. */
+document.getElementById('restartSame').onclick=()=>{
+if(!game.completed)return;
+archiveCurrentGame();
+game=freshFromCurrent();
+game.started=true;
+game.createdAt=new Date().toISOString();
+game.startedAt=game.createdAt;
+persist();
+closeVictory();
+showTab('game');
+};
+
+/* Archive the completed game, retain its settings and players, then unlock setup. */
+document.getElementById('changeSetup').onclick=()=>{
+if(game.started)archiveCurrentGame();
+game=freshFromCurrent();
+persist();
+closeVictory();
+renderSetup();
+showTab('setup');
+};
+
+/* Setup page's new-game button is the same archive-and-change-setup path. */
+document.getElementById('newGame').onclick=()=>{
+if(game.started&&!confirm('Archive this game and move to a fresh setup? The saved results will remain in History.'))return;
+if(game.started)archiveCurrentGame();
+game=freshFromCurrent();
+persist();renderSetup();showTab('setup');
+};
 
 document.getElementById('hardReset').onclick=()=>{
-  if (!confirm('RESET ALL DATA? This permanently deletes every saved game, archive, player, commodity change and setting on this device.')) return;
-  if (!confirm('Final confirmation: erase all Pit Scorekeeper data and restore factory defaults?')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem('pit-scorekeeper-v1');
-  db={current:freshGame(),archives:[]};
-  game=db.current;
-  persist();
-  renderSetup();
-  showTab('setup');
+if(!confirm('RESET ALL DATA? This permanently deletes every saved game, archive, player, commodity change and setting on this device.'))return;
+if(!confirm('Final confirmation: erase all Pit Scorekeeper data and restore factory defaults?'))return;
+localStorage.removeItem(STORAGE_KEY);
+db={current:freshGame(),archives:[]};game=db.current;
+closeVictory();persist();renderSetup();showTab('setup');
 };
 
-function optionsFor(el,none=false) {
-  el.innerHTML=(none?'<option value="">Nobody / not in play</option>':'')+
-    game.players.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+function optionsFor(el,none=false){
+el.innerHTML=(none?'<option value="">Nobody / not in play</option>':'')+
+game.players.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+}
+function setupRoundForm(){
+const w=document.getElementById('winner'),c=document.getElementById('commodity'),
+b=document.getElementById('bullHolder'),r=document.getElementById('bearHolder');
+optionsFor(w);
+c.innerHTML=activeCommodities().map(x=>`<option value="${esc(x.name)}">${esc(x.name)} · ${x.points} pts</option>`).join('');
+optionsFor(b,true);optionsFor(r,true);
+document.getElementById('bullHolderWrap').style.display=game.bullEnabled?'block':'none';
+document.getElementById('bearHolderWrap').style.display=game.bearEnabled?'block':'none';
+document.querySelector('#winType option[value="bull"]').disabled=!game.bullEnabled;
+document.querySelector('#winType option[value="double"]').disabled=!game.bullEnabled;
+if(!game.bullEnabled)document.getElementById('winType').value='normal';
+[w,c,b,r,document.getElementById('winType')].forEach(x=>x.onchange=previewRound);
+previewRound();
+}
+function roundInputs(){
+return {
+winner:document.getElementById('winner').value,
+commodity:document.getElementById('commodity').value,
+type:document.getElementById('winType').value,
+bull:game.bullEnabled?document.getElementById('bullHolder').value:'',
+bear:game.bearEnabled?document.getElementById('bearHolder').value:''
+};
+}
+function validateRound(x){
+if(!game.started)return 'Start a game before recording a round.';
+if(game.completed)return 'This game is complete. Start a new game to record more rounds.';
+if(!game.players.includes(x.winner))return 'Choose a valid winner.';
+if(!activeCommodities().some(c=>c.name===x.commodity))return 'Choose a valid commodity.';
+if(x.type!=='normal'&&(!game.bullEnabled||x.bull!==x.winner))return 'For a Bull Corner, the winner must hold the Bull.';
+if(x.type==='normal'&&game.bullEnabled&&x.bull===x.winner)return 'If the winner holds the Bull, record a Bull Corner or Double Bull Corner.';
+if(game.bearEnabled&&x.bear===x.winner)return 'A player holding the Bear cannot win the round.';
+return '';
+}
+function calculateDeltas(x){
+const c=activeCommodities().find(y=>y.name===x.commodity);
+const d=[{player:x.winner,points:c.points*(x.type==='double'?2:1),reason:`Won ${x.commodity}${x.type==='double'?' (Double Bull)':x.type==='bull'?' (Bull Corner)':''}`}];
+game.players.filter(p=>p!==x.winner).forEach(p=>{
+let points=0,reasons=[];
+if(game.bullEnabled&&x.bull===p){points-=game.bullPenalty;reasons.push('Bull penalty');}
+if(game.bearEnabled&&x.bear===p){points-=game.bearPenalty;reasons.push('Bear penalty');}
+if(points)d.push({player:p,points,reason:reasons.join(' + ')});
+});
+return d;
+}
+function previewRound(){
+const x=roundInputs(),err=validateRound(x),el=document.getElementById('roundPreview');
+if(err){el.textContent=err;return;}
+const ds=calculateDeltas(x);
+el.innerHTML=`<strong>${esc(x.winner)}</strong> scores <strong class="positive">+${ds[0].points}</strong> for ${esc(x.commodity)}. ${ds.slice(1).map(d=>`${esc(d.player)}: <strong class="negative">${d.points}</strong>`).join(' · ')||'No special-card penalties this round.'}`;
 }
 
-function setupRoundForm() {
-  const w=document.getElementById('winner');
-  const c=document.getElementById('commodity');
-  const b=document.getElementById('bullHolder');
-  const r=document.getElementById('bearHolder');
-
-  optionsFor(w);
-  c.innerHTML=activeCommodities().map(x=>`<option value="${esc(x.name)}">${esc(x.name)} · ${x.points} pts</option>`).join('');
-  optionsFor(b,true);
-  optionsFor(r,true);
-
-  document.getElementById('bullHolderWrap').classList.toggle('hidden',!game.bullEnabled);
-  document.getElementById('bearHolderWrap').classList.toggle('hidden',!game.bearEnabled);
-  document.querySelector('#winType option[value="bull"]').disabled=!game.bullEnabled;
-  document.querySelector('#winType option[value="double"]').disabled=!game.bullEnabled;
-
-  if (!game.bullEnabled) document.getElementById('winType').value='normal';
-  [w,c,b,r,document.getElementById('winType')].forEach(x=>x.onchange=previewRound);
-  previewRound();
+function openVictory(){
+const totals=scoreTotals(),winner=sortedPlayers().find(p=>(totals[p]||0)>=game.target);
+if(!winner)return;
+document.getElementById('victoryWinner').textContent=winner;
+document.getElementById('victoryScore').textContent=`${totals[winner]} points`;
+document.getElementById('victoryTarget').textContent=`Winning target: ${game.target} points`;
+document.getElementById('victoryBackdrop').classList.add('show');
+document.getElementById('closeVictory').focus();
 }
-
-function roundInputs() {
-  return {
-    winner:document.getElementById('winner').value,
-    commodity:document.getElementById('commodity').value,
-    type:document.getElementById('winType').value,
-    bull:game.bullEnabled?document.getElementById('bullHolder').value:'',
-    bear:game.bearEnabled?document.getElementById('bearHolder').value:''
-  };
-}
-
-function validateRound(x) {
-  if (!game.started) return 'Start a game before recording a round.';
-  if (game.completed) return 'This game is complete. Start a new game to record more rounds.';
-  if (!game.players.includes(x.winner)) return 'Choose a valid winner.';
-  if (!activeCommodities().some(c=>c.name===x.commodity)) return 'Choose a valid commodity.';
-  if (x.type!=='normal'&&(!game.bullEnabled||x.bull!==x.winner)) return 'For a Bull Corner, the winner must hold the Bull.';
-  if (x.type==='normal'&&game.bullEnabled&&x.bull===x.winner) return 'If the winner holds the Bull, record a Bull Corner or Double Bull Corner.';
-  if (game.bearEnabled&&x.bear===x.winner) return 'A player holding the Bear cannot win the round.';
-  return '';
-}
-
-function calculateDeltas(x) {
-  const c=activeCommodities().find(y=>y.name===x.commodity);
-  const d=[{
-    player:x.winner,
-    points:c.points*(x.type==='double'?2:1),
-    reason:`Won ${x.commodity}${x.type==='double'?' (Double Bull)':x.type==='bull'?' (Bull Corner)':''}`
-  }];
-
-  game.players.filter(p=>p!==x.winner).forEach(p=>{
-    let points=0;
-    const reasons=[];
-    if (game.bullEnabled&&x.bull===p) {
-      points-=game.bullPenalty;
-      reasons.push('Bull penalty');
-    }
-    if (game.bearEnabled&&x.bear===p) {
-      points-=game.bearPenalty;
-      reasons.push('Bear penalty');
-    }
-    if (points) d.push({player:p,points,reason:reasons.join(' + ')});
-  });
-  return d;
-}
-
-function previewRound() {
-  const x=roundInputs();
-  const err=validateRound(x);
-  const el=document.getElementById('roundPreview');
-  if (err) {
-    el.textContent=err;
-    return;
-  }
-  const ds=calculateDeltas(x);
-  el.innerHTML=`<strong>${esc(x.winner)}</strong> scores <strong class="positive">+${ds[0].points}</strong> for ${esc(x.commodity)}. ${ds.slice(1).map(d=>`${esc(d.player)}: <strong class="negative">${d.points}</strong>`).join(' · ')||'No special-card penalties this round.'}`;
-}
+function closeVictory(){document.getElementById('victoryBackdrop').classList.remove('show');}
+document.getElementById('closeVictory').onclick=closeVictory;
+document.getElementById('viewFinalResults').onclick=()=>{closeVictory();showTab('game');document.getElementById('leaderboard').scrollIntoView({behavior:'smooth',block:'center'});};
+document.getElementById('victoryBackdrop').addEventListener('click',e=>{
+if(e.target.id==='victoryBackdrop')closeVictory();
+});
+document.addEventListener('keydown',e=>{
+if(e.key==='Escape')closeVictory();
+});
 
 document.getElementById('saveRound').onclick=()=>{
-  const x=roundInputs();
-  const err=validateRound(x);
-  if (err) {
-    alert(err);
-    return;
-  }
-  const r={
-    number:game.rounds.length+1,
-    ...x,
-    deltas:calculateDeltas(x),
-    date:new Date().toISOString()
-  };
-  game.rounds.push(r);
-  const totals=scoreTotals();
-  if (Object.values(totals).some(s=>s>=game.target)) {
-    game.completed=true;
-    game.completedAt=new Date().toISOString();
-  }
-  persist();
-  showTab('game');
+const x=roundInputs(),err=validateRound(x);
+if(err){alert(err);return;}
+const r={number:game.rounds.length+1,...x,deltas:calculateDeltas(x),date:new Date().toISOString()};
+game.rounds.push(r);
+const totals=scoreTotals();
+const winner=sortedPlayers().find(p=>(totals[p]||0)>=game.target);
+if(winner){game.completed=true;game.completedAt=new Date().toISOString();}
+persist();
+showTab('game');
+if(winner)openVictory();
 };
 
-function localDate(iso) {
-  return iso?new Date(iso).toLocaleString():'Not recorded';
+function localDate(iso){return iso?new Date(iso).toLocaleString():'Not recorded';}
+function gameRankingHtml(g){
+const totals=scoreTotals(g),ranked=sortedPlayers(g);
+return ranked.map((p,i)=>`<div class="scoreline"><div><div class="name">${i===0?'♛ ':''}${esc(p)}</div><div class="meta">Position ${i+1}</div></div><div class="total">${totals[p]||0}</div></div>`).join('');
 }
 
-function gameRankingHtml(g) {
-  const totals=scoreTotals(g);
-  const ranked=sortedPlayers(g);
-  return ranked.map((p,i)=>`
-    <div class="scoreline">
-      <div>
-        <div class="name">${i===0?'♛ ':''}${esc(p)}</div>
-        <div class="meta">Position ${i+1}</div>
-      </div>
-      <div class="total">${totals[p]||0}</div>
-    </div>`).join('');
+function render(){
+const totals=scoreTotals(),ranked=sortedPlayers();
+const winner=ranked.find(p=>(totals[p]||0)>=game.target);
+document.getElementById('gameTitle').textContent=game.name||(game.started?'Live game':'Ready to trade?');
+document.getElementById('targetDisplay').textContent=game.target;
+const notice=!game.started?'Set up your players and cards to start a game.':
+game.completed?`Game completed! Winner: ${winner||'Not recorded'}. Final scores are shown below.`:
+'Game in progress. First player to reach the target wins.';
+const n=document.getElementById('gameNotice');
+n.textContent=notice;n.className='notice '+(game.completed?'success':'');
+document.getElementById('leaderboard').innerHTML=gameRankingHtml(game)||'<p class="hint">No players added yet.</p>';
+
+document.getElementById('newRoundBtn').disabled=!game.started||game.completed;
+document.getElementById('saveRound').disabled=!game.started||game.completed;
+document.getElementById('nextGamePanel').hidden=!game.completed;
+
+document.getElementById('gameActions').innerHTML=game.completed?
+`<div class="action-label">Save or share your results</div><div class="actions"><button id="gameCsv">Export results CSV</button><button class="secondary" id="gamePdf">Print / save PDF</button><button class="secondary" id="gameImage">Ranking image</button></div>`:'';
+if(game.completed){
+document.getElementById('gameCsv').onclick=()=>exportCsv(game);
+document.getElementById('gamePdf').onclick=()=>exportPdf(game);
+document.getElementById('gameImage').onclick=()=>exportImage(game);
 }
 
-function render() {
-  const totals=scoreTotals();
-  const ranked=sortedPlayers();
-  const qualifiers=ranked.filter(p=>(totals[p]||0)>=game.target);
+document.getElementById('historyList').innerHTML=game.rounds.length?
+game.rounds.slice().reverse().map(r=>`
+<div class="roundcard">
+<div class="roundhead"><span>Round ${r.number}: ${esc(r.winner)} won ${esc(r.commodity)}</span><span>${r.type==='double'?'×2':r.type==='bull'?'Bull':'Normal'}</span></div>
+${r.deltas.map(d=>`<div class="row" style="margin-top:7px;font-size:13px"><span>${esc(d.player)} <span class="hint">${esc(d.reason)}</span></span><strong class="${d.points<0?'negative':'positive'}">${d.points>0?'+':''}${d.points}</strong></div>`).join('')}
+<div class="hint" style="margin-top:7px">${localDate(r.date)} · Bull: ${esc(r.bull||'Nobody')} · Bear: ${esc(r.bear||'Nobody')}</div>
+</div>`).join(''):'<p class="hint">No rounds recorded yet.</p>';
 
-  document.getElementById('gameTitle').textContent=game.name||(game.started?'Live game':'Ready to trade?');
-  document.getElementById('targetDisplay').textContent=game.target;
+document.getElementById('undoRound').disabled=!game.rounds.length||game.completed;
+document.getElementById('exportCsv').disabled=!game.rounds.length;
+document.getElementById('exportRankingImage').disabled=!game.rounds.length;
+document.getElementById('exportRankingPdf').disabled=!game.rounds.length;
 
-  let notice=!game.started
-    ? 'Set up your players and cards to start a game.'
-    : game.completed
-      ? `Game completed! ${qualifiers.length>1?'Players reaching the target: ':'Winner: '}${qualifiers.join(', ')}. Final scores determine the ranking.`
-      : 'Game in progress. First player to reach the target wins.';
+document.getElementById('archiveList').innerHTML=db.archives.length?
+db.archives.map((g,i)=>`
+<div class="archive">
+<strong>${esc(g.name||'Pit game')}</strong>
+<p>${esc(g.players.join(', '))}<br>${localDate(g.startedAt)} to ${localDate(g.completedAt)}<br>${g.rounds.length} rounds · target ${g.target} · ${g.completed?'Completed':'Archived before completion'}</p>
+<div class="actions"><button class="small secondary" data-archive="${i}" aria-expanded="false">Review / export</button></div>
+<div class="archive-detail" id="archive-detail-${i}" hidden></div>
+</div>`).join(''):
+'<p class="hint">No archived games yet. Starting another game will preserve this one here.</p>';
 
-  const n=document.getElementById('gameNotice');
-  n.textContent=notice;
-  n.className='notice '+(game.completed?'success':'');
-  document.getElementById('leaderboard').innerHTML=gameRankingHtml(game)||'<p class="hint">No players added yet.</p>';
-
-  document.getElementById('newRoundBtn').disabled=!game.started||game.completed;
-  document.getElementById('saveRound').disabled=!game.started||game.completed;
-
-  const actions=document.getElementById('gameActions');
-  if (game.completed) {
-    actions.innerHTML=`
-      <button id="gameNew">Start a new game</button>
-      <button class="secondary" id="gameSetup">Change players / setup</button>
-      <button class="secondary" id="gameCsv">Export results CSV</button>
-      <button class="secondary" id="gamePdf">Print / save PDF</button>
-      <button class="secondary" id="gameImage">Ranking image</button>`;
-    document.getElementById('gameNew').onclick=()=>prepareNewGame(false,true);
-    document.getElementById('gameSetup').onclick=()=>prepareNewGame(true,false);
-    document.getElementById('gameCsv').onclick=()=>exportCsv(game);
-    document.getElementById('gamePdf').onclick=()=>exportPdf(game);
-    document.getElementById('gameImage').onclick=()=>exportImage(game);
-  } else {
-    actions.innerHTML='';
-  }
-
-  document.getElementById('historyList').innerHTML=game.rounds.length
-    ? game.rounds.slice().reverse().map(r=>`
-      <div class="roundcard">
-        <div class="roundhead">
-          <span>Round ${r.number}: ${esc(r.winner)} won ${esc(r.commodity)}</span>
-          <span>${r.type==='double'?'×2':r.type==='bull'?'Bull':'Normal'}</span>
-        </div>
-        ${r.deltas.map(d=>`
-          <div class="row" style="margin-top:7px;font-size:13px">
-            <span>${esc(d.player)} <span class="hint">${esc(d.reason)}</span></span>
-            <strong class="${d.points<0?'negative':'positive'}">${d.points>0?'+':''}${d.points}</strong>
-          </div>`).join('')}
-        <div class="hint" style="margin-top:7px">${localDate(r.date)} · Bull: ${esc(r.bull||'Nobody')} · Bear: ${esc(r.bear||'Nobody')}</div>
-      </div>`).join('')
-    : '<p class="hint">No rounds recorded yet.</p>';
-
-  document.getElementById('undoRound').disabled=!game.rounds.length||game.completed;
-  document.getElementById('exportCsv').disabled=!game.rounds.length;
-  document.getElementById('exportRankingImage').disabled=!game.rounds.length;
-  document.getElementById('exportRankingPdf').disabled=!game.rounds.length;
-
-  document.getElementById('archiveList').innerHTML=db.archives.length
-    ? db.archives.map((g,i)=>`
-      <div class="archive">
-        <strong>${esc(g.name||'Pit game')}</strong>
-        <p>${esc(g.players.join(', '))}<br>${localDate(g.startedAt)} to ${localDate(g.completedAt)}<br>${g.rounds.length} rounds · target ${g.target} · ${g.completed?'Completed':'Archived before completion'}</p>
-        <div class="actions">
-          <button class="small secondary" data-archive="${i}" aria-expanded="false">Review / export</button>
-        </div>
-        <div class="archive-detail" id="archive-detail-${i}" hidden></div>
-      </div>`).join('')
-    : '<p class="hint">No archived games yet. Starting another game will preserve this one here.</p>';
-
-  document.querySelectorAll('[data-archive]').forEach(b=>{
-    b.onclick=()=>showArchive(+b.dataset.archive,b);
-  });
+document.querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>toggleArchive(+b.dataset.archive,b));
 }
 
-/* Archive review is now a proper open/close toggle. */
-function showArchive(i,button) {
-  const g=db.archives[i];
-  const el=document.getElementById(`archive-detail-${i}`);
-  if (!g||!el) return;
-
-  if (!el.hidden) {
-    el.hidden=true;
-    el.innerHTML='';
-    button.textContent='Review / export';
-    button.setAttribute('aria-expanded','false');
-    return;
-  }
-
-  el.innerHTML=`
-    <div class="notice">Read-only archive · Started ${localDate(g.startedAt)} · Completed ${localDate(g.completedAt)}</div>
-    ${gameRankingHtml(g)}
-    <div class="actions" style="margin-top:10px">
-      <button class="small" id="archive-csv-${i}">Export CSV</button>
-      <button class="small secondary" id="archive-pdf-${i}">Print / save PDF</button>
-      <button class="small secondary" id="archive-img-${i}">Ranking image</button>
-    </div>`;
-
-  el.hidden=false;
-  button.textContent='Close review';
-  button.setAttribute('aria-expanded','true');
-
-  document.getElementById(`archive-csv-${i}`).onclick=()=>exportCsv(g);
-  document.getElementById(`archive-pdf-${i}`).onclick=()=>exportPdf(g);
-  document.getElementById(`archive-img-${i}`).onclick=()=>exportImage(g);
+function toggleArchive(i,button){
+const g=db.archives[i],el=document.getElementById(`archive-detail-${i}`);
+if(!g||!el)return;
+const opening=el.hidden;
+if(!opening){el.hidden=true;button.setAttribute('aria-expanded','false');button.textContent='Review / export';return;}
+el.hidden=false;button.setAttribute('aria-expanded','true');button.textContent='Close review';
+el.innerHTML=`
+<div class="notice">Read-only archive · Started ${localDate(g.startedAt)} · Completed ${localDate(g.completedAt)}</div>
+${gameRankingHtml(g)}
+<div class="actions" style="margin-top:10px">
+<button class="small" id="archive-csv-${i}">Export CSV</button>
+<button class="small secondary" id="archive-pdf-${i}">Print / save PDF</button>
+<button class="small secondary" id="archive-img-${i}">Ranking image</button>
+</div>`;
+document.getElementById(`archive-csv-${i}`).onclick=()=>exportCsv(g);
+document.getElementById(`archive-pdf-${i}`).onclick=()=>exportPdf(g);
+document.getElementById(`archive-img-${i}`).onclick=()=>exportImage(g);
 }
 
 document.getElementById('undoRound').onclick=()=>{
-  if (!game.rounds.length||game.completed) return;
-  if (confirm('Undo the most recent round?')) {
-    game.rounds.pop();
-    persist();
-  }
+if(!game.rounds.length||game.completed)return;
+if(confirm('Undo the most recent round?')){game.rounds.pop();persist();}
 };
 
-function rankingData(g) {
-  const players=[...g.players];
-  const running=Object.fromEntries(players.map(p=>[p,0]));
-  const rows=[{label:'Start',scores:{...running},notes:'Starting scores'}];
-
-  g.rounds.forEach(r=>{
-    const winnerDelta=(r.deltas||[]).find(d=>d.player===r.winner);
-    const adjustments=(r.deltas||[]).filter(d=>d.player!==r.winner);
-    (r.deltas||[]).forEach(d=>{
-      running[d.player]=(running[d.player]||0)+d.points;
-    });
-
-    const notes=[
-      `Winner: ${r.winner} (+${winnerDelta?.points||0})`,
-      `Bull holder: ${r.bull||'Nobody'}`,
-      `Bear holder: ${r.bear||'Nobody'}`
-    ];
-
-    if (adjustments.length) {
-      notes.push('Adjustments: '+adjustments.map(d=>
-        `${d.player} ${d.points>0?'+':''}${d.points} (${d.reason})`
-      ).join(', '));
-    } else {
-      notes.push('Adjustments: None');
-    }
-
-    rows.push({
-      label:`Round ${r.number}`,
-      scores:{...running},
-      notes:notes.join('\n'),
-      date:r.date
-    });
-  });
-
-  return {players,rows,totals:{...running},rounds:g.rounds};
+function roundBreakdown(g,r){
+const deltas=r.deltas||[];
+const win=deltas.find(d=>d.player===r.winner);
+const lines=[
+`Winner: ${r.winner} (+${win?.points??0})`,
+`Bull holder: ${r.bull||'Nobody'}`,
+`Bear holder: ${r.bear||'Nobody'}`
+];
+const adjustments=deltas.filter(d=>d.player!==r.winner);
+if(adjustments.length){
+lines.push('Adjustments:');
+adjustments.forEach(d=>lines.push(`${d.player}: ${d.points>0?'+':''}${d.points} (${d.reason})`));
+}else lines.push('Adjustments: None');
+return lines;
+}
+function rankingData(g){
+const players=[...g.players],running=Object.fromEntries(players.map(p=>[p,0]));
+const rows=[{label:'Start',scores:{...running},notes:['Starting scores'],date:g.startedAt||g.createdAt}];
+g.rounds.forEach(r=>{
+r.deltas.forEach(d=>running[d.player]=(running[d.player]||0)+Number(d.points||0));
+rows.push({label:`Round ${r.number}`,scores:{...running},notes:roundBreakdown(g,r),date:r.date});
+});
+return {players,rows,totals:{...running},rounds:g.rounds};
+}
+function download(name,blob){
+const url=URL.createObjectURL(blob),a=document.createElement('a');
+a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function exportCsv(g){
+const d=rankingData(g);
+const rows=[
+['Game',g.name],['Target',g.target],['Started',localDate(g.startedAt)],
+['Completed',localDate(g.completedAt)],
+['Commodities',g.commodities.map(c=>`${c.name}: ${c.points}`).join('; ')],
+['Bull enabled',g.bullEnabled],['Bear enabled',g.bearEnabled],
+['Bull penalty',g.bullPenalty],['Bear penalty',g.bearPenalty],[],
+['Round','Date/time','Winner','Commodity','Win type','Bull holder','Bear holder','Player','Points','Reason']
+];
+g.rounds.forEach(r=>r.deltas.forEach(x=>rows.push([r.number,localDate(r.date),r.winner,r.commodity,r.type,r.bull,r.bear,x.player,x.points,x.reason])));
+rows.push([],['Final ranking','Player','Score']);
+sortedPlayers(g).forEach((p,i)=>rows.push([i+1,p,d.totals[p]||0]));
+download('pit-scorekeeper-results.csv',new Blob([rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
 }
 
-function download(name,blob) {
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=name;
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
-
-function exportCsv(g) {
-  const d=rankingData(g);
-  const rows=[
-    ['Game',g.name],
-    ['Target',g.target],
-    ['Started',localDate(g.startedAt)],
-    ['Completed',localDate(g.completedAt)],
-    ['Commodities',g.commodities.map(c=>`${c.name}: ${c.points}`).join('; ')],
-    ['Bull enabled',g.bullEnabled],
-    ['Bear enabled',g.bearEnabled],
-    ['Bull penalty',g.bullPenalty],
-    ['Bear penalty',g.bearPenalty],
-    [],
-    ['Round','Date/time','Winner','Commodity','Win type','Bull holder','Bear holder','Player','Points','Reason']
-  ];
-
-  g.rounds.forEach(r=>{
-    r.deltas.forEach(x=>{
-      rows.push([r.number,localDate(r.date),r.winner,r.commodity,r.type,r.bull,r.bear,x.player,x.points,x.reason]);
-    });
-  });
-
-  rows.push([],['Final ranking','Player','Score']);
-  sortedPlayers(g).forEach((p,i)=>rows.push([i+1,p,d.totals[p]||0]));
-
-  download('pit-scorekeeper-results.csv',new Blob([
-    rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')
-  ],{type:'text/csv;charset=utf-8'}));
-}
-
-function reportHtml(g) {
-  const d=rankingData(g);
-  const ranked=sortedPlayers(g);
-  const header=`<tr><th>Round</th><th>Date/time</th>${d.players.map(p=>`<th>${esc(p)}</th>`).join('')}<th>Round breakdown</th></tr>`;
-
-  const body=d.rows.map(r=>`
-    <tr>
-      <td>${esc(r.label)}</td>
-      <td>${esc(localDate(r.date))}</td>
-      ${d.players.map(p=>`<td>${r.scores[p]||0}</td>`).join('')}
-      <td>${esc(r.notes).replace(/\n/g,'<br>')}</td>
-    </tr>`).join('');
-
-  const final=ranked.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p)}</td><td>${d.totals[p]||0}</td></tr>`).join('');
-
-  const details=d.rounds.map(r=>`
-    <section>
-      <h3>Round ${r.number}: ${esc(r.winner)} won ${esc(r.commodity)}</h3>
-      <p>${esc(localDate(r.date))} · ${r.type==='double'?'DOUBLE BULL CORNER, double commodity points':r.type==='bull'?'BULL CORNER':'NORMAL CORNER'}</p>
-      <ul>${r.deltas.map(x=>`<li>${esc(x.player)}: ${x.points>0?'+':''}${x.points} points, ${esc(x.reason)}</li>`).join('')}</ul>
-      <p>Bull: ${esc(r.bull||'Nobody')} · Bear: ${esc(r.bear||'Nobody')}</p>
-    </section>`).join('');
-
-  return `<!doctype html>
-<html><head><meta charset="utf-8"><title>Pit results</title>
-<style>
+function reportHtml(g){
+const d=rankingData(g),ranked=sortedPlayers(g);
+const header=`<tr><th>Round</th><th>Date/time</th>${d.players.map(p=>`<th>${esc(p)}</th>`).join('')}<th>Round breakdown</th></tr>`;
+const body=d.rows.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(localDate(r.date))}</td>${d.players.map(p=>`<td>${r.scores[p]||0}</td>`).join('')}<td class="breakdown">${r.notes.map(esc).join('<br>')}</td></tr>`).join('');
+const final=ranked.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p)}</td><td>${d.totals[p]||0}</td></tr>`).join('');
+const details=d.rounds.map(r=>`<section><h3>Round ${r.number}: ${esc(r.winner)} won ${esc(r.commodity)}</h3><p>${esc(localDate(r.date))} · ${r.type==='double'?'DOUBLE BULL CORNER, double commodity points':r.type==='bull'?'BULL CORNER':'NORMAL CORNER'}</p><ul>${r.deltas.map(x=>`<li>${esc(x.player)}: ${x.points>0?'+':''}${x.points} points, ${esc(x.reason)}</li>`).join('')}</ul><p>Bull: ${esc(r.bull||'Nobody')} · Bear: ${esc(r.bear||'Nobody')}</p></section>`).join('');
+return `<!doctype html><html><head><meta charset="utf-8"><title>Pit results</title><style>
 body{font:14px Arial;color:#17251e;padding:28px}
 table{border-collapse:collapse;width:100%;font-size:11px;margin:18px 0}
 th,td{border:1px solid #aab7ae;padding:7px;text-align:left;vertical-align:top}
-th{background:#e7eee8}
+th{background:#e7eee8}.breakdown{white-space:normal;line-height:1.5;min-width:220px}
 section{border-top:1px solid #ccd5ce;padding:8px 0;break-inside:avoid}
 @media print{body{padding:10mm}tr{break-inside:avoid}}
 </style></head><body>
 <h1>${esc(g.name||'Pit Scorekeeper Results')}</h1>
 <p>Target: ${g.target} · Players: ${esc(g.players.join(', '))}<br>
-Started: ${esc(localDate(g.startedAt))}<br>
-Completed: ${esc(localDate(g.completedAt))}<br>
-Commodities: ${g.enabled.map(n=>{const c=g.commodities.find(x=>x.name===n);return `${esc(n)} (${c?.points??0})`}).join(', ')}<br>
+Started: ${esc(localDate(g.startedAt))}<br>Completed: ${esc(localDate(g.completedAt))}<br>
+Commodities: ${g.enabled.map(n=>{const c=g.commodities.find(x=>x.name===n);return `${esc(n)} (${c?.points??0})`;}).join(', ')}<br>
 Bull enabled: ${g.bullEnabled?'Yes':'No'} · Bear enabled: ${g.bearEnabled?'Yes':'No'}<br>
 Bull penalty: ${g.bullPenalty} · Bear penalty: ${g.bearPenalty}</p>
-<h2>Score progression</h2>
-<table><thead>${header}</thead><tbody>${body}</tbody></table>
-<h2>Final ranking</h2>
-<table><tr><th>Position</th><th>Player</th><th>Score</th></tr>${final}</table>
-<h2>Round-by-round detail</h2>${details}
-</body></html>`;
+<h2>Score progression</h2><table><thead>${header}</thead><tbody>${body}</tbody></table>
+<h2>Final ranking</h2><table><tr><th>Position</th><th>Player</th><th>Score</th></tr>${final}</table>
+<h2>Round-by-round detail</h2>${details}</body></html>`;
+}
+function exportPdf(g){
+if(!g.rounds.length){alert('Record at least one round before generating a report.');return;}
+const w=window.open('','_blank');
+if(!w){alert('Please allow pop-ups to create the PDF report.');return;}
+w.document.open();w.document.write(reportHtml(g));w.document.close();w.focus();
+setTimeout(()=>w.print(),400);
 }
 
-function exportPdf(g) {
-  if (!g.rounds.length) {
-    alert('Record at least one round before generating a report.');
-    return;
-  }
-  const w=window.open('','_blank');
-  if (!w) {
-    alert('Please allow pop-ups to create the PDF report.');
-    return;
-  }
-  w.document.open();
-  w.document.write(reportHtml(g));
-  w.document.close();
-  w.focus();
-  setTimeout(()=>w.print(),400);
+/* Draw wrapped text and variable-height score rows for the PNG export. */
+function wrapCanvasText(ctx,text,maxWidth){
+const words=String(text).split(/\s+/),lines=[];
+let line='';
+words.forEach(word=>{
+const test=line?line+' '+word:word;
+if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}
+else line=test;
+});
+if(line)lines.push(line);
+return lines.length?lines:[''];
+}
+function exportImage(g){
+if(!g.rounds.length){alert('Record at least one round before generating a ranking image.');return;}
+const d=rankingData(g),ranked=sortedPlayers(g);
+const scale=2,left=28,top=30,roundW=105,playerW=105,breakW=310;
+const width=left*2+roundW+d.players.length*playerW+breakW;
+const titleH=120,headH=42,footerH=48;
+const rows=d.rows.map(r=>{
+const lines=[];
+r.notes.forEach(note=>{
+const isHeading=note==='Adjustments:';
+const wrapped=wrapCanvasText(measureCtx,note,breakW-26);
+wrapped.forEach((line,i)=>lines.push({text:line,heading:isHeading&&i===0}));
+});
+return {...r,lines,rowH:Math.max(58,lines.length*17+22)};
+});
+const podiumH=ranked.length?Math.max(110,Math.ceil(ranked.length/3)*76+35):0;
+const tableH=headH+rows.reduce((sum,r)=>sum+r.rowH,0);
+const height=top+titleH+podiumH+24+tableH+footerH;
+const canvas=document.createElement('canvas');
+canvas.width=width*scale;canvas.height=height*scale;
+const ctx=canvas.getContext('2d');
+ctx.scale(scale,scale);
+
+/* Background and decorative header. */
+const bg=ctx.createLinearGradient(0,0,width,height);
+bg.addColorStop(0,'#10251d');bg.addColorStop(1,'#243e31');
+ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+ctx.fillStyle='#e6bd67';ctx.fillRect(0,0,width,7);
+ctx.fillStyle='#f5f0df';ctx.font='bold 29px Georgia';
+ctx.fillText(g.name||'PIT SCOREKEEPER',left,top+34);
+ctx.fillStyle='#d3dfd2';ctx.font='13px Arial';
+ctx.fillText('FINAL GAME RESULTS',left,top+57);
+ctx.fillStyle='#e6bd67';ctx.font='bold 15px Arial';
+ctx.fillText(`TARGET  ${g.target} POINTS`,left,top+87);
+ctx.fillStyle='#c0d0c2';ctx.font='11px Arial';
+ctx.fillText(`Started ${localDate(g.startedAt)}   ·   Completed ${localDate(g.completedAt)}`,left+190,top+87);
+
+let y=top+titleH;
+
+/* Final ranking cards, with the winner visually distinguished. */
+if(ranked.length){
+ctx.fillStyle='#f5f0df';ctx.font='bold 15px Arial';
+ctx.fillText('FINAL LEADERBOARD',left,y+15);
+y+=28;
+const gap=10,cols=Math.min(3,ranked.length),cardW=(width-left*2-gap*(cols-1))/cols;
+ranked.forEach((p,i)=>{
+const col=i%cols,row=Math.floor(i/cols);
+const x=left+col*(cardW+gap),cy=y+row*76;
+ctx.fillStyle=i===0?'#e6bd67':'#e3ebe2';
+ctx.beginPath();ctx.roundRect(x,cy,cardW,65,10);ctx.fill();
+ctx.fillStyle='#173127';ctx.font='bold 11px Arial';
+ctx.fillText(i===0?'♛  WINNER':`POSITION ${i+1}`,x+12,cy+18);
+ctx.font='bold 16px Arial';
+ctx.fillText(p.length>22?p.slice(0,20)+'…':p,x+12,cy+39);
+ctx.font='bold 13px Arial';
+ctx.fillText(`${d.totals[p]||0} pts`,x+12,cy+55);
+});
+y+=Math.ceil(ranked.length/cols)*76+20;
 }
 
-/* Wrap long text rather than allowing the breakdown to run into the next column. */
-function wrapCanvasText(ctx,text,maxWidth) {
-  const words=String(text).split(/\s+/);
-  const lines=[];
-  let line='';
+/* Score progression table. */
+ctx.fillStyle='#e6bd67';ctx.fillRect(left,y,width-left*2,headH);
+ctx.fillStyle='#172c22';ctx.font='bold 10px Arial';
+ctx.fillText('ROUND',left+10,y+25);
+d.players.forEach((p,i)=>{
+const x=left+roundW+i*playerW;
+ctx.fillText(p.length>14?p.slice(0,12)+'…':p,x+8,y+25);
+});
+const bx=left+roundW+d.players.length*playerW;
+ctx.fillText('ROUND BREAKDOWN',bx+10,y+25);
+y+=headH;
 
-  words.forEach(word=>{
-    const test=line?line+' '+word:word;
-    if (line && ctx.measureText(test).width>maxWidth) {
-      lines.push(line);
-      line=word;
-    } else {
-      line=test;
-    }
-  });
+rows.forEach((r,i)=>{
+ctx.fillStyle=i%2?'#f8faf6':'#eaf0e9';
+ctx.fillRect(left,y,width-left*2,r.rowH);
+ctx.fillStyle='#1b3328';ctx.font='bold 11px Arial';
+ctx.fillText(r.label,left+10,y+24);
+d.players.forEach((p,j)=>{
+ctx.font='12px Arial';
+ctx.fillText(String(r.scores[p]||0),left+roundW+j*playerW+8,y+24);
+});
+r.lines.forEach((line,j)=>{
+ctx.fillStyle=line.heading?'#355e43':'#33473b';
+ctx.font=line.heading?'bold 10px Arial':'10px Arial';
+ctx.fillText(line.text,bx+10,y+17+j*17);
+});
+ctx.fillStyle='#c8d2c8';ctx.fillRect(left,y+r.rowH-1,width-left*2,1);
+y+=r.rowH;
+});
+y+=18;
+ctx.fillStyle='#c0d0c2';ctx.font='10px Arial';
+ctx.fillText('PIT SCOREKEEPER  ·  Results generated on this device',left,y+12);
+ctx.fillStyle='#e6bd67';ctx.fillRect(left,y+24,width-left*2,2);
 
-  if (line) lines.push(line);
-  return lines.length?lines:[''];
+canvas.toBlob(blob=>{
+if(blob)download('pit-scorekeeper-ranking.png',blob);
+else alert('The ranking image could not be created by this browser.');
+},'image/png');
 }
 
-function exportImage(g) {
-  if (!g.rounds.length) {
-    alert('Record at least one round before generating a ranking image.');
-    return;
-  }
-
-  const d=rankingData(g);
-  const ranked=sortedPlayers(g);
-  const cw=112;
-  const lw=105;
-  const nw=390;
-  const width=lw+d.players.length*cw+nw+40;
-  const c=document.createElement('canvas');
-  const ctx=c.getContext('2d');
-
-  ctx.font='11px Arial';
-
-  const rowLayouts=d.rows.map(r=>{
-    const lines=(r.notes||'Starting scores').split('\n').flatMap(line=>wrapCanvasText(ctx,line,nw-22));
-    return {row:r,lines,height:Math.max(48,lines.length*16+18)};
-  });
-
-  const headerHeight=42;
-  const titleHeight=105;
-  const rankingHeight=ranked.length*34+65;
-  const rowsHeight=rowLayouts.reduce((sum,r)=>sum+r.height,0);
-  const height=titleHeight+headerHeight+rowsHeight+rankingHeight+20;
-
-  c.width=width*2;
-  c.height=height*2;
-  ctx.scale(2,2);
-  ctx.fillStyle='#f6f8f5';
-  ctx.fillRect(0,0,width,height);
-
-  let y=38;
-  ctx.fillStyle='#183328';
-  ctx.font='bold 24px Arial';
-  ctx.fillText(g.name||'Pit Scorekeeper Results',24,y);
-  y+=25;
-
-  ctx.font='12px Arial';
-  ctx.fillText(`Target ${g.target} · Started ${localDate(g.startedAt)} · Completed ${localDate(g.completedAt)}`,24,y);
-  y+=35;
-
-  ctx.fillStyle='#dfe9e1';
-  ctx.fillRect(20,y,width-40,headerHeight);
-  ctx.fillStyle='#183328';
-  ctx.font='bold 11px Arial';
-  ctx.fillText('ROUND',26,y+25);
-
-  d.players.forEach((p,i)=>{
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(20+lw+i*cw,y,cw,headerHeight);
-    ctx.clip();
-    ctx.fillText(p,20+lw+i*cw+5,y+25);
-    ctx.restore();
-  });
-
-  ctx.fillText('POINTS BREAKDOWN',20+lw+d.players.length*cw+8,y+25);
-  y+=headerHeight;
-
-  rowLayouts.forEach((layout,i)=>{
-    const r=layout.row;
-    const rh=layout.height;
-    ctx.fillStyle=i%2?'#fff':'#edf2ee';
-    ctx.fillRect(20,y,width-40,rh);
-    ctx.fillStyle='#20372b';
-    ctx.font='11px Arial';
-    ctx.fillText(r.label,26,y+23);
-
-    d.players.forEach((p,j)=>{
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(20+lw+j*cw,y,cw,rh);
-      ctx.clip();
-      ctx.fillText(String(r.scores[p]||0),20+lw+j*cw+5,y+23);
-      ctx.restore();
-    });
-
-    ctx.font='11px Arial';
-    layout.lines.forEach((line,j)=>{
-      ctx.fillText(line,20+lw+d.players.length*cw+8,y+19+j*16);
-    });
-
-    y+=rh;
-  });
-
-  y+=25;
-  ctx.fillStyle='#183328';
-  ctx.font='bold 18px Arial';
-  ctx.fillText('FINAL RANKING',24,y);
-
-  ranked.forEach((p,i)=>{
-    y+=27;
-    ctx.font='bold 13px Arial';
-    ctx.fillText(`${i+1}. ${p}`,26,y);
-    ctx.fillText(`${d.totals[p]||0} points`,220,y);
-  });
-
-  c.toBlob(blob=>{
-    if (blob) download('pit-scorekeeper-ranking.png',blob);
-    else alert('The ranking image could not be created.');
-  },'image/png');
-}
+/* A tiny measurement context used to calculate wrapped row heights. */
+const measureCanvas=document.createElement('canvas');
+const measureCtx=measureCanvas.getContext('2d');
+measureCtx.font='10px Arial';
 
 document.getElementById('exportCsv').onclick=()=>exportCsv(game);
 document.getElementById('exportRankingImage').onclick=()=>exportImage(game);
@@ -1186,32 +827,25 @@ document.getElementById('exportRankingPdf').onclick=()=>exportPdf(game);
 renderSetup();
 render();
 
-/* Register and actively check for a new service worker. */
-if ('serviceWorker' in navigator && location.protocol!=='file:') {
-  let refreshing=false;
-
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if (refreshing) return;
-    refreshing=true;
-    location.reload();
-  });
-
-  window.addEventListener('load',async()=>{
-    try {
-      const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
-      await registration.update();
-    } catch(e) {
-      console.warn('Service worker registration/update failed:',e);
-    }
-  });
-
-  document.addEventListener('visibilitychange',()=>{
-    if (document.visibilityState==='visible') {
-      navigator.serviceWorker.getRegistration().then(registration=>{
-        if (registration) registration.update().catch(()=>{});
-      });
-    }
-  });
+/* Register and check for updates. The page reloads once when a new worker takes control. */
+if('serviceWorker'in navigator&&location.protocol!=='file:'){
+let refreshing=false;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{
+if(refreshing)return;
+refreshing=true;
+window.location.reload();
+});
+window.addEventListener('load',async()=>{
+try{
+const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+await registration.update();
+}catch(error){console.warn('Service worker registration/update failed.',error);}
+});
+document.addEventListener('visibilitychange',()=>{
+if(document.visibilityState==='visible'){
+navigator.serviceWorker.getRegistration('./').then(reg=>reg&&reg.update()).catch(()=>{});
+}
+});
 }
 </script>
 </body>
