@@ -89,9 +89,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="row"><div><label for="playerName">Add player</label><input id="playerName" placeholder="Player name" maxlength="24"></div><div class="fit" style="padding-top:18px"><button id="addPlayer">Add</button></div></div>
 <div class="players" id="playerChips"></div>
 <h3>Commodities in play</h3>
-<p>Use one commodity per player. With fewer than 7 players, choose which commodities to remove from the deck.</p>
+<p>Select exactly one commodity per player. With fewer than 7 players, choose which commodities to remove from the game.</p>
 <div id="commodityChecks"></div>
-<div id="commodityGuidance" class="notice">Add players to see how many commodities should be in play.</div>
 <div id="deckSummary" class="notice">Deck size will appear here once players and cards are selected.</div>
 <h3>Special cards</h3>
 <div class="checkrow"><label for="bullEnabled">Bull card in play</label><input type="checkbox" id="bullEnabled" checked></div>
@@ -133,8 +132,7 @@ document.getElementById("newRoundBtn").onclick=()=>showTab("round");
 document.getElementById("setupBtn").onclick=()=>showTab("setup");
 document.getElementById("addPlayer").onclick=()=>{
  const input=document.getElementById("playerName"),name=input.value.trim();
- if(!name)return;if(state.players.some(p=>p.toLowerCase()===name.toLowerCase())){alert("That player is already in the game.");return}
- if(state.players.length>=7){alert("Pit supports a maximum of 7 players.");return}
+ if(!name)return;if(state.players.length>=7){alert("Pit supports a maximum of 7 players.");return}if(state.players.some(p=>p.toLowerCase()===name.toLowerCase())){alert("That player is already in the game.");return}
  state.players.push(name);input.value="";persist();renderSetup();
 };
 document.getElementById("playerName").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("addPlayer").click()});
@@ -147,18 +145,15 @@ function renderSetup(){
  document.getElementById("bearPenalty").value=state.bearPenalty;
  document.getElementById("playerChips").innerHTML=state.players.map((p,i)=>`<span class="chip">${esc(p)} <button aria-label="Remove ${esc(p)}" data-remove="${i}">×</button></span>`).join("")||'<span class="hint">Add at least two players to begin.</span>';
  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(state.rounds.length&&!confirm("Removing a player will clear the current game's round history. Continue?"))return;if(state.rounds.length)state.rounds=[];state.players.splice(+b.dataset.remove,1);persist();renderSetup()});
- document.getElementById("commodityChecks").innerHTML=COMMODITIES.map(c=>`<div class="checkrow"><label for="c-${c.name}">${c.name} <span class="hint">· ${c.points} points</span></label><input type="checkbox" id="c-${c.name}" data-commodity="${c.name}" ${state.enabled.includes(c.name)?"checked":""}></div>`).join("");
- document.querySelectorAll("[data-commodity]").forEach(el=>el.onchange=()=>{state.enabled=Array.from(document.querySelectorAll("[data-commodity]:checked")).map(x=>x.dataset.commodity);persist();renderSetup();});
- const count=state.players.length, selected=state.enabled.length, required=count;
- const guidance=document.getElementById("commodityGuidance");
- if(!count){guidance.textContent="Add players to see how many commodities should be in play.";}
- else if(count>7){guidance.textContent="Pit supports a maximum of 7 players. Remove players before starting.";}
- else if(selected>required){const remove=selected-required;guidance.textContent=`${count} players means exactly ${required} commodities must be in play. Please switch off ${remove} more commodity${remove===1?"":"ies"} of your choice.`;}
- else if(selected<required){const add=required-selected;guidance.textContent=`${count} players means exactly ${required} commodities must be in play. You have selected ${selected}, so switch on ${add} more commodity${add===1?"":"ies"} before starting.`;}
- else{guidance.textContent=`Correct: ${selected} commodities selected for ${count} players. You can start the game.`;}
- const deckCards=selected*9+(state.bullEnabled?1:0)+(state.bearEnabled?1:0);
- const each=count?Math.floor(deckCards/count):0,extra=count?deckCards%count:0;
- document.getElementById("deckSummary").textContent=count?`Current selection: ${deckCards} cards (${selected} commodities × 9${state.bullEnabled? " + Bull":""}${state.bearEnabled? " + Bear":""}). ${selected===required?`With ${count} players, ${extra?`${extra} player${extra===1?"":"s"} receive ${each+1} cards and the rest receive ${each}.`:`each player receives ${each} cards.`}`:"The deal summary will be confirmed once the commodity count matches the player count."}`:"Add players to calculate the deal.";
+ const required=state.players.length;
+ document.getElementById("commodityChecks").innerHTML=COMMODITIES.map(c=>`<div class="checkrow"><label for="c-${c.name}">${c.name} <span class="hint">· ${c.points} points</span></label><input type="checkbox" id="c-${c.name}" data-commodity="${c.name}" ${state.enabled.includes(c.name)?"checked":""} ${state.enabled.includes(c.name)&&state.enabled.length<=required?"disabled":""}></div>`).join("");
+ document.querySelectorAll("[data-commodity]").forEach(el=>el.onchange=()=>{const next=Array.from(document.querySelectorAll("[data-commodity]:checked")).map(x=>x.dataset.commodity);if(next.length<required){alert(`With ${required} players, you need at least ${required} commodities. Add another commodity or remove a player.`);el.checked=true;return}state.enabled=next;persist();renderSetup();});
+ const deckCards=state.enabled.length*9+(state.bullEnabled?1:0)+(state.bearEnabled?1:0);
+ const count=state.players.length,each=count?Math.floor(deckCards/count):0,extra=count?deckCards%count:0;
+ let commodityStatus="Add at least two players to calculate the required commodities.";
+ if(count>=2){if(state.enabled.length>count)commodityStatus=`${count} players need exactly ${count} commodities. Remove ${state.enabled.length-count} more ${state.enabled.length-count===1?"commodity":"commodities"} by unticking your chosen commodities.`;else if(state.enabled.length<count)commodityStatus=`Not enough commodities selected: ${count} players need ${count}, but only ${state.enabled.length} selected. Select ${count-state.enabled.length} more.`;else commodityStatus=`Correct: ${count} players and ${state.enabled.length} commodities selected.`;}
+ document.getElementById("deckSummary").textContent=(count?`Deck: ${deckCards} cards (${state.enabled.length} commodities × 9${state.bullEnabled? " + Bull":""}${state.bearEnabled?" + Bear":""}). With ${count} players, ${extra?`${extra} player${extra===1?"":"s"} receive ${each+1} cards and the rest receive ${each}.`:`each player receives ${each} cards.`} `:"")+commodityStatus;
+ document.getElementById("startGame").disabled=count<2||state.enabled.length!==count;
 }
 function readSettings(){
  state.name=document.getElementById("gameName").value.trim();
@@ -171,8 +166,8 @@ function readSettings(){
 document.getElementById("startGame").onclick=()=>{
  readSettings();
  if(state.players.length<2){alert("Add at least two players before starting.");return}
- if(state.players.length>7){alert("Pit supports a maximum of 7 players. Remove players before starting.");return}
- if(state.enabled.length!==state.players.length){const difference=Math.abs(state.enabled.length-state.players.length);alert(state.enabled.length>state.players.length?`There are ${state.players.length} players but ${state.enabled.length} commodities selected. Please switch off ${difference} more commodity${difference===1?"":"ies"} of your choice.`:`There are ${state.players.length} players but only ${state.enabled.length} commodities selected. Please switch on ${difference} more commodity${difference===1?"":"ies"}.`);return}
+ if(state.players.length>7){alert("Pit supports a maximum of 7 players.");return}
+ if(state.enabled.length!==state.players.length){alert(`With ${state.players.length} players, you must have exactly ${state.players.length} commodities selected. You currently have ${state.enabled.length}.`);return}
  if(state.rounds.length&&!confirm("Starting a new game will clear the current game's scores. Continue?"))return;
  state.rounds=[];state.started=true;persist();showTab("game");
 };
@@ -285,5 +280,4 @@ function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight){const words=String(tex
 renderSetup();render();
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
 </script>
-</body>
-</html>
+</body></html>
