@@ -19,6 +19,7 @@ Pit Scorekeeper makes it easy to manage players, record winning rounds, calculat
 - Live leaderboard and round-by-round scoring.
 - Undo the most recently recorded round.
 - Automatic game completion when a player reaches the target.
+- Victory announcement when a game is won.
 - Archive completed games and review previous results.
 - Export results as CSV, print or save as PDF, and download a ranking image.
 - Installable Progressive Web App (PWA) for supported devices.
@@ -72,6 +73,8 @@ For example:
 The host can choose which commodities to remove, allowing the group to customise the commodity set for their game.
 
 The app checks that the selected commodity set matches the number of players.
+
+Commodity names and point values can also be customised during setup.
 
 ## Winning target
 
@@ -135,9 +138,10 @@ Players can receive penalties that take their total below zero. Negative scores 
 1. Open **New round**.
 2. Select the winning player.
 3. Select the winning commodity.
-4. Record any applicable Bull or Bear holders and special scoring options.
-5. Review the round information.
-6. Save the round.
+4. Select how the market was cornered.
+5. Record any applicable Bull or Bear holders.
+6. Review the round information.
+7. Save the round.
 
 The app validates the round information before allowing it to be saved.
 
@@ -147,7 +151,7 @@ Only one player can win a round. The app records scores and results, but it does
 
 ## Completing a game
 
-When a player reaches or exceeds the winning target, the game is marked as complete and the winner is displayed.
+When a player reaches or exceeds the winning target, the game is marked as complete and a victory announcement displays the winner and their final score.
 
 You can then review the final leaderboard and export the results.
 
@@ -159,12 +163,13 @@ Completed games can be archived so that previous results are not lost when start
 
 The history section allows you to:
 
-- Review previous games.
+- Review rounds from the current game.
+- Undo the most recently recorded round.
 - Expand archived games to see their results.
-- Review round-by-round scoring.
-- Export game history.
+- Review archived round-by-round scoring.
+- Export individual games and their round-by-round results.
 
-Archived games are retained separately from the active game and are available for review.
+Archived games are retained separately from the active game and are available for review. Archived games are read-only.
 
 ## Starting another game
 
@@ -175,13 +180,17 @@ After completing a game, you can choose to:
 
 When starting another game, the previous game is archived so its results can be reviewed later.
 
+The app asks for confirmation before archiving and starting another game. Cancelling leaves the current game and its results unchanged.
+
 ## Exporting results
 
 Pit Scorekeeper provides several ways to keep or share game results:
 
-- **CSV:** Export scores and results for use in spreadsheet applications.
-- **Print / PDF:** Print the results or save them as a PDF.
 - **Ranking image:** Download an image showing the final leaderboard and round-by-round scores.
+- **Print / PDF:** Print the results or save them as a PDF.
+- **CSV:** Export scores and results for use in spreadsheet applications.
+
+These export options are available for the current game and archived games.
 
 Negative scores are highlighted in the ranking image.
 
@@ -238,6 +247,8 @@ These are the app's default settings. The winning target and special-card penalt
 
 The app's commodity values and optional scoring settings should not be confused with a claim that every configuration is identical to every published edition of Pit.
 
+For the original published rules, see the [Deluxe Pit rulebook (PDF)](https://winning-moves.com/images/Deluxe_Pit_Rules.pdf).
+
 ## Project information
 
 **Project:** Pit Scorekeeper  
@@ -246,10 +257,11 @@ The app's commodity values and optional scoring settings should not be confused 
 
 ### Version
 
-Current development version: **2.3.0**
+Current version: **2.4.0**
 
 ### Version history
 
+- **2.4.0:** Improved the victory announcement and restart confirmation, made export controls consistent across the app, and added GitHub feedback and project links.
 - **2.3.0:** Introduced a first-launch welcome screen, improved access to game setup and clearer negative-score highlighting in ranking exports.
 - **2.2.1:** Bug fixes and improvements to game setup and scoring.
 - **2.2.0:** Game flow, scoring and interface improvements.
